@@ -1,93 +1,141 @@
-# Detail pass report: Tasklane
+# Report: Tasklane, before.html to after.html
 
-The project is one file. "Before" is `examples/before.html`; every fix is in `examples/after.html`.
+The project is one file. `examples/before.html` was read and left untouched; the result is `examples/after.html` (vanilla HTML, CSS and JS, no dependencies, no network requests).
 
-## Step 1: Audit (before any edits)
+## Step 1: Audit of before.html
 
-| # | Detail | Status | Where |
-|---|---|---|---|
-| 1 | Empty states | Missing | `#list` is blank on the Archived tab, when all tasks are deleted, and when a search matches nothing |
-| 2 | Focus rings | Missing | `* { outline: none }` removes every ring, with no replacement |
-| 3 | Press states | Missing | All buttons |
-| 4 | Inline validation | Missing | `#email` is checked only on submit, with `alert('Invalid email')`; `#card` is never checked |
-| 5 | Loading buttons | Missing | `#pay-btn` starts 2s of work with no progress, can be clicked again, and ends on a permanent "Done" |
-| 6 | Autosaved drafts | Not applicable | No long-form text anywhere: the only fields are search, one email and one card number |
-| 7 | Sliding tabs | Missing | `.tabs` swaps a white background between two buttons |
-| 8 | Staggered lists | Missing | `#list` rows appear all at once |
-| 9 | Springy toggles | Missing | Settings uses bare native checkboxes; only the 13px box is clickable |
-| 10 | Number tickers | Missing | `#stat-open` jumps when a task is added or deleted (`#stat-done` never changes in this app) |
+### Table A, the look
+
+| # | Rule | Status | Where it fails |
+|---|------|--------|----------------|
+| 1 | One accent | Fail | Purple page gradient, purple and pink button gradients, mint-to-pink stat tiles, orange badge gradient, green key text, coloured button shadows, glass blur on the header and welcome banner |
+| 2 | Real surfaces | Fail | Cards carry a 1px border and a `0 20px 40px` shadow; `.inner`, `.task` and stat tiles also have border plus shadow |
+| 3 | A type scale | Fail | Nine sizes (10, 11, 12, 14, 18, 19, 24, 34 and more) and three weights (400, 700, 800); no tracking or line-height rules; stats lack `tabular-nums` |
+| 4 | A spacing scale | Fail | 3, 7, 9, 11, 13, 14, 15, 18, 22px used freely |
+| 5 | Fewer boxes | Fail | Every card wraps an `.inner` card; each task is a third bordered, shadowed box inside that |
+| 6 | One primary action per view | Fail | New task, Send invite, Pay and the active tab are all filled gradients; Delete and Copy are filled pink |
+| 7 | Hierarchy by weight and colour | Fail | Labels and settings rows `#a0aec0` on white (about 2.6:1), due dates `#cbd5e0` (about 1.5:1), inactive tab `#a0aec0` on `#edf2f7` |
+| 8 | Consistent radii | Fail | 8, 12, 14, 16, 20 and 25px with no nesting logic |
+| 9 | Icons, not emoji | Fail | Emoji in the title, search placeholder, New task button, welcome banner, every card heading, both stat labels and the invite button |
+| 10 | Alignment | Fail | Headings, labels, input text, tabs and stat tiles are all centred |
+| 11 | Plain, specific copy | Fail | Welcome banner with a filler subtitle, "PRO" and "NEW" badges, exclamation marks, uppercase buttons, "Your Tasks", card placeholder repeats its label |
+| 12 | Controls that look like their state | Fail | Buttons are 42, 34 and 28px tall; no hover, disabled or focus styles; settings use raw checkboxes |
+
+### Table B, the details
+
+| # | Detail | Status | Note |
+|---|--------|--------|------|
+| 1 | Empty states | Missing | Archived tab and a search with no matches both show a blank area |
+| 2 | Focus rings | Missing | `* { outline: none }` with no replacement |
+| 3 | Press states | Missing | No `:active` style |
+| 4 | Inline validation | Missing | Email is checked only on click, with `alert('Invalid email')`; the card is never checked |
+| 5 | Loading buttons | Missing | Pay shows nothing for 2s, can be clicked repeatedly, then says "Done" forever |
+| 6 | Autosaved drafts | Not applicable | No long-form text: the only inputs are search, an email and a card number |
+| 7 | Sliding tabs | Missing | Two backgrounds swap |
+| 8 | Staggered lists | Missing | The list appears at once |
+| 9 | Springy toggles | Missing | Raw checkboxes; only the 13px box is clickable |
+| 10 | Number tickers | Missing | The open count jumps |
 | 11 | Origin-aware menus | Not applicable | No dropdown, popover or context menu |
-| 12 | Exit animations | Missing | Deleted rows vanish and the rows below jump up |
-| 13 | Hold to confirm | Missing | Delete uses `confirm('Are you sure?')` |
-| 14 | Drag to reorder | Missing | The task list has no sort key, so its order is the user's, but it cannot be reordered |
-| 15 | Pull to refresh | Not applicable | No feed and no remote data: there is nothing to refresh |
-| 16 | Copy confirmation | Missing | `#copy` copies silently |
-| 17 | Input masks | Missing | `#card` is a plain text field |
-| 18 | Search highlights | Missing | `#search` filters on every keystroke, no `<mark>`, blank list on no match |
-| 19 | Scroll shadows | Missing (header only) | The sticky `header` has no edge at all. No inner scrollable region exists, so the edge-fade half does not apply |
-| 20 | Offline banners | Missing | No `offline` / `online` handling |
+| 12 | Exit animations | Missing | Deleted rows vanish and the rest jump |
+| 13 | Hold to confirm | Missing | `confirm('Are you sure?')` |
+| 14 | Drag to reorder | Missing | The task order cannot be changed |
+| 15 | Pull to refresh | Not applicable | No feed and no remote data; every task lives in the page's own array, so there is nothing to refresh |
+| 16 | Copy confirmation | Missing | Copy gives no feedback |
+| 17 | Input masks | Missing | The card field is plain text; no `inputmode` or `autocomplete` |
+| 18 | Search highlights | Missing | No `<mark>`, no debounce, no "no results" state |
+| 19 | Scroll shadows | Missing | The sticky header always has its border |
+| 20 | Offline banners | Missing | No `offline` or `online` listener |
 
-## Step 3: Result
+## Step 4: After
+
+### Table A, the look
+
+| # | Rule | Status | Note |
+|---|------|--------|------|
+| 1 | One accent | Pass | Warm neutrals plus one green (`--accent`), used on New task, checked checkboxes and switches that are on. See the note on the error red below |
+| 2 | Real surfaces | Pass | Page `#f5f5f3`, list `#fff` with a 1px border and no shadow. Shadows appear only on borderless things: the tab indicator, switch thumbs, the lifted row |
+| 3 | A type scale | Pass | 13, 14, 18, 28px; weights 400 and 600; 18 and 28 use -0.02em and line-height 1.1; body 1.5; stats and due dates use `tabular-nums` |
+| 4 | A spacing scale | Pass | Seven tokens, 4 to 48px; every gap, padding and margin uses them |
+| 5 | Fewer boxes | Pass | One frame on the page (the task list). The side column is headings and space; `.inner` and `.card` keep their class names with no frame |
+| 6 | One primary action per view | Pass | New task is the only filled button. Send invite, Pay and Copy are bordered secondaries; row actions are text buttons |
+| 7 | Hierarchy by weight and colour | Pass | Three text colours; computed contrast on the page background about 16:1, 6.3:1 and 4.6:1 |
+| 8 | Consistent radii | Pass | 4, 8, 12 plus full for the switch. Tab track 8 with 4 padding and a 4 indicator; rows inside the list use 12 minus the 1px border |
+| 9 | Icons, not emoji | Pass | One inline SVG sprite, 16px, 1.5 stroke; no emoji left |
+| 10 | Alignment | Pass | Everything left-aligned on the two column edges; header, list and side column share the right edge; due dates right-aligned |
+| 11 | Plain, specific copy | Pass | Welcome banner and both badges removed; sentence case; no exclamation marks; card placeholder shows the format |
+| 12 | Controls that look like their state | Pass | Inputs and buttons 36px, tabs 28px, switches 40 by 24; each has default, hover, disabled and selected or invalid states |
+
+### Table B, the details
 
 | # | Detail | Status |
-|---|---|---|
-| 1 | Empty states | Fixed |
-| 2 | Focus rings | Fixed |
-| 3 | Press states | Fixed |
-| 4 | Inline validation | Fixed |
-| 5 | Loading buttons | Fixed |
+|---|--------|--------|
+| 1 | Empty states | Present |
+| 2 | Focus rings | Present |
+| 3 | Press states | Present |
+| 4 | Inline validation | Present |
+| 5 | Loading buttons | Present |
 | 6 | Autosaved drafts | Not applicable |
-| 7 | Sliding tabs | Fixed |
-| 8 | Staggered lists | Fixed |
-| 9 | Springy toggles | Fixed |
-| 10 | Number tickers | Fixed |
+| 7 | Sliding tabs | Present |
+| 8 | Staggered lists | Present |
+| 9 | Springy toggles | Present |
+| 10 | Number tickers | Present |
 | 11 | Origin-aware menus | Not applicable |
-| 12 | Exit animations | Fixed |
-| 13 | Hold to confirm | Fixed |
-| 14 | Drag to reorder | Fixed |
+| 12 | Exit animations | Present |
+| 13 | Hold to confirm | Present |
+| 14 | Drag to reorder | Present, order kept in memory only (see below) |
 | 15 | Pull to refresh | Not applicable |
-| 16 | Copy confirmation | Fixed |
-| 17 | Input masks | Fixed |
-| 18 | Search highlights | Fixed |
-| 19 | Scroll shadows | Fixed for the header; the region-fade half is not applicable |
-| 20 | Offline banners | Fixed, with a stubbed sync (see the notes below) |
+| 16 | Copy confirmation | Present |
+| 17 | Input masks | Present |
+| 18 | Search highlights | Present |
+| 19 | Scroll shadows | Present |
+| 20 | Offline banners | Present, with nothing to sync (see below) |
 
-All changes are in `examples/after.html`.
+### Changes, one line each (all in examples/after.html)
 
-1. **Empty states.** `#list` now shows a heading, a reason and one button in each empty case. Click Archived to see "Nothing archived"; delete every task to see "No active tasks" with a New task button.
-2. **Focus rings.** Removed the global `outline: none`; added a 2px ink ring with 2px offset on `:focus-visible`. Press Tab through the page.
-3. **Press states.** Buttons scale to 0.97 over 120ms on `:active`. Press and hold New task.
-4. **Inline validation.** Email and card are checked on blur and `change`, the message sits under the field and is linked with `aria-describedby`, and it clears as soon as the value is valid. `alert()` is gone. Type `maya@studio` in Email and tab away.
-5. **Loading buttons.** Pay $49 locks its width, shows a spinner after 150ms, ignores further clicks, shows "Done" for 1.5s, then returns to "Pay $49". Enter `4242 4242 4242 4242` and click Pay.
-6. Not applicable.
-7. **Sliding tabs.** One `.tab-ind` element moves under the tabs with `transform` over 220ms. Click Archived, then Active.
-8. **Staggered lists.** On page load the rows fade in and rise 8px, 40ms apart, all finished within 300ms. It does not replay on search, tab change, add, delete or reorder. Reload the page.
-9. **Springy toggles.** The two settings are now switches (`role="switch"`, `aria-checked`), the thumb overshoots slightly over 200ms, the track colour transitions, and the whole row is a `<label>`. Click the words "Desktop alerts".
-10. **Number tickers.** The Open count counts to its new value over 500ms with tabular figures. Click New task a few times.
-11. Not applicable.
-12. **Exit animations.** A deleted row fades and collapses in 150ms so the rows below slide up; a new row opens in 200ms; the offline banner leaves faster than it arrives. Hold Delete on a row.
-13. **Hold to confirm.** Delete no longer opens a dialog: hold it for 1s while a fill runs across the button; releasing early cancels and the label reads "Hold" briefly. Keyboard: hold Space or Enter.
-14. **Drag to reorder.** Each row has a drag handle; the lifted row scales to 1.03 with a shadow and the others slide aside. Move up / move down buttons appear on row hover or focus. The order is saved in `localStorage` (`tasklane.tasks`). Drag the first row down, then reload.
-15. Not applicable.
-16. **Copy confirmation.** The Copy button now has a copy icon that becomes a check with the label "Copied" for 2s, announced through a polite live region. Click Copy.
-17. **Input masks.** The card field groups digits in fours as you type, accepts pasted spaces and dashes, keeps the caret in place, and has `inputmode="numeric"` and `autocomplete="cc-number"`. Paste `4242-4242-4242-4242`.
-18. **Search highlights.** Search is debounced by 200ms, the matched part of each title is wrapped in `<mark>`, and no match shows "No results for 'query'" with a Clear search button. Type `des`, then `zzz`.
-19. **Scroll shadows.** The header gets a hairline and soft shadow only when the page has scrolled. Shrink the window until the page scrolls, then scroll.
-20. **Offline banners.** On `offline` a banner at the bottom says tasks still work and changes are saved on this device; on `online` it reads "Back online" (with a count of changes made offline) and leaves after 4s. Toggle Offline in devtools, or run `window.dispatchEvent(new Event('offline'))`.
+Visual pass
+
+- Tokens: colours, type, spacing, radii, control sizes, shadows and motion are CSS variables on `:root`; open the file and read the first block.
+- Palette: gradients, blur and coloured shadows removed; neutral page with one green accent. Load the page.
+- Header: emoji title and "PRO" badge replaced by a mark and "Tasklane"; search has a search icon; New task is the one filled button.
+- Welcome banner removed.
+- Tasks: card frame, "NEW" badge and gradient stat tiles removed; "Tasks" heading, two plain figures, tabs, then one bordered list.
+- Task rows: separate shadowed boxes became divided rows in one list; due dates right-aligned in the secondary colour.
+- Side column: four cards-in-cards became four headed sections; email and card inputs sit beside their button; the key sits beside Copy.
+- API key: green-on-dark block replaced by a neutral monospace field.
+- Copy: "Your Tasks", "Invite a Teammate!", "Send Invite", "New Task" and the uppercase buttons rewritten in sentence case.
+
+Detail pass
+
+- 1 Empty states: click Archived for "No archived tasks"; search "zzz" for the no-results state; delete every task for "No active tasks". Each has an explanation and one action.
+- 2 Focus rings: press Tab; every control shows a 2px dark ring with a 2px offset. `outline: none` is gone.
+- 3 Press states: press any button; it scales to 0.97 over 120ms. Tabs (28px) and checkboxes are excluded.
+- 4 Inline validation: type `maya@studio` in Email and tab away; the message says what to add and clears as soon as the address is valid. Same for the card number. `alert()` removed.
+- 5 Loading buttons: enter `4242 4242 4242 4242` and click Pay $49; a spinner replaces the label after 150ms, the width holds, extra clicks are ignored, then "Paid" shows for 1.5s.
+- 5 Send invite: with a valid email the button shows "Sent" for 1.5s. The work is instant, so there is no spinner.
+- 7 Sliding tabs: click Archived; one indicator slides across with `transform` in 220ms.
+- 8 Staggered list: reload; rows fade in and rise 8px, 40ms apart, finished by 300ms. Searching or switching tabs does not replay it.
+- 9 Toggles: click anywhere on a Settings row; the thumb overshoots slightly and the track changes colour. `role="switch"` and `aria-checked` set.
+- 10 Number ticker: click New task or delete a task; the Open figure counts to the new value over 500ms.
+- 12 Exit animations: delete a task; the row fades and collapses in 150ms and the rows below close up. The offline banner collapses the same way.
+- 13 Hold to confirm: hover a row and hold "Hold to delete" for one second; a fill runs across the button and releasing early cancels. With the keyboard, focus it and hold Space or Enter. `confirm()` removed.
+- 14 Drag to reorder: drag the dotted handle; the row lifts to 1.03 with a shadow and the others slide aside. With the keyboard, focus the handle and press the up or down arrow, or use the Move up and Move down buttons in the row.
+- 16 Copy confirmation: click Copy; the icon becomes a check and the label "Copied" for 2s, announced through a polite live region.
+- 17 Input mask: type or paste `4242-4242 42424242` in Card number; it becomes `4242 4242 4242 4242`. `inputmode="numeric"` and `autocomplete="cc-number"` set; the caret holds its place when editing mid-number.
+- 18 Search: type "des"; after 200ms the matching part of each title is wrapped in `<mark>`. No matches shows "No results for ..." with Clear search. Escape also clears.
+- 19 Scroll shadows: make the window short and scroll; the header's bottom border appears only once content is under it.
+- 20 Offline banner: in DevTools set Network to Offline; a bar above the header says what still works, and Send invite and Pay are disabled. Go online: "Back online", gone after 4s.
+- Accessibility: tabs use `role="tablist"` with arrow keys; errors are linked with `aria-describedby`; row buttons name their task; reorder, delete, copy and payment results are announced.
 
 ## Not to spec, or worth knowing
 
-1. **Copy under a synthetic click may not show "Copied" (16).** "Copied" is shown only when the clipboard write succeeds. In an unfocused page the write was refused, so the button stayed "Copy" and the key text was selected instead so it can be copied by hand. With a real click in a focused page it showed "Copied".
-2. **The focus ring needs a focused document (2).** In an unfocused page `:focus` did not match at all, so no ring showed after a scripted `.focus()`. With real focus the ring rendered. A Tab-keydown fallback class is included, but it cannot help if the page has no focus.
-3. **Offline sync is a stub (20).** The app has no server. Tasks persist to `localStorage`, and "N changes synced" only resets a counter in `syncPending()`. Invite and Pay are not blocked while offline.
-4. **Persistence is new behaviour (14, 20).** Added, deleted and reordered tasks now survive a reload, under the key `tasklane.tasks`. A browser profile that has used the page before shows the saved list, not the seed six.
-5. **Pay success has no check icon (5).** The locked width of "Pay $49" only fits the word "Done". The button returns to "Pay $49" after 1.5s; before, it stayed on "Done".
-6. **Pay now requires a valid card (4).** Before, it ran with an empty field.
-7. **Press scale skips the 30px row buttons (3)** (Delete, move up, move down), because the spec excludes anything under 32px.
-8. **Archived empty state (1)** uses "View active tasks" as its action, because the app has no way to archive a task.
-9. **Two new colours and some new row furniture.** Error red `#b3261e` and switch off-track grey `#8f8d84` (for 3:1 contrast); `<mark>` uses the existing `#ecebe6`. Each row gains a drag handle and hover-revealed move buttons, the Copy button gains an icon, and the settings rows are about 6px taller with switches.
-10. **Hold-to-delete has a second path (13).** Assistive tech activates buttons with a bare click, which cannot be held: the first activation reads "Confirm", the second deletes.
-
-**Reduced motion.** All movement sits behind `prefers-reduced-motion: no-preference`. With reduced motion the spinner becomes "…", the hold fill becomes a 1s tint, and the ticker, row and drag changes are instant.
-
-**Not tested:** touch devices, screen readers, Safari and Firefox. Checked in Chromium only.
+- **Second colour.** Errors and the hold-to-delete fill use a red (`--danger`). It is a status colour, not a second accent, but it is a colour outside "neutral plus one accent".
+- **Empty-state buttons are not filled.** The spec asks for a primary action in each empty state; filling it would put two filled buttons on screen with New task, so they are secondary buttons.
+- **The Archived empty state describes archiving, but the app has no way to archive a task.** Neither did before.html; no archive feature was added.
+- **Reorder is saved in memory only.** The new order is written to the page's task array and survives search and tab changes, but a reload starts from the six seed tasks. Nothing is written to localStorage, as required for the screenshots.
+- **Offline has nothing to sync.** The app has no server (payment is a timer). The banner and the disabled buttons are real; "sync" on reconnect is only re-enabling them.
+- **Stagger spacing is capped.** Six rows at 40ms would overrun 300ms, so the delays are 0, 40, 80, 120, 160, 160ms.
+- **Behaviour changes beyond the list.** New task now clears the search and switches to Active so the new row is visible. Pay now refuses an empty or invalid card, and returns to "Pay $49" after "Paid" instead of staying on "Done". Task checkboxes keep their state across re-renders and strike the title through. Row actions are hidden until hover or focus on devices with a mouse.
+- **Removed class names.** `.welcome` and `.badge` went with the elements rule 11 deletes. The global `removeTask` and the inline `onclick` are gone. All fifteen ids are kept.
+- **Input border contrast.** The resting input border is about 2:1 against white, under the 3:1 often asked of control outlines. The prompt sets no figure for it.
+- **Not tested.** Reduced motion is coded (CSS media queries plus a JS check) but was not run with the OS setting on. Drag and hold were exercised with synthetic pointer events, not a real mouse drag or a touch screen. No screen reader pass.
+- **Screenshots.** Checked at 1280x800 with headless Chrome for `?shot=1` and `?shot=2`, three runs each; the only difference between runs is the spinner's angle. The repo's `images/after-*.png` were not regenerated.

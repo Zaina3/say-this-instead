@@ -4,32 +4,51 @@ Paste everything below the line into Claude Code (or any coding agent) at the ro
 
 ---
 
-You are doing a detail pass on this app's interface. Do not redesign it. Do not change colours, fonts, layout or copy unless a step below says so. Your job is to find where 20 specific interaction details are missing and add them, using the stack, components and design tokens this project already has.
+You are upgrading this app's interface in two passes: first how it looks, then how it behaves. Keep every feature, every piece of real content and the overall page structure. Do not add sections, pages or features. Use the stack and components this project already has.
 
 ## Step 1: Audit
 
-Read the UI code. For each of the 20 details below, decide one of:
+Read the UI code. Do not edit anything yet. Print two tables.
+
+**Table A, the look.** For each of the 12 visual rules below: Pass or Fail, and where it fails.
+
+**Table B, the details.** For each of the 20 details below, one of:
 
 - **Present**: already done to the spec.
 - **Missing**: the situation exists in this app but the detail is not there, or not to spec.
 - **Not applicable**: the situation does not exist in this app (for example, no card field, so no input mask).
 
-Print a table: number, detail, status, and the files or components affected. Do not edit anything yet.
+## Step 2: The visual pass
 
-## Step 2: Fix
+Fix every failing rule. Define the result as design tokens (CSS variables or the project's theme file) and use only those tokens afterwards.
 
-Fix every **Missing** item, in numerical order. For each one:
+1. **One accent.** A neutral palette plus exactly one accent colour, used for the primary action and the current selection and nothing else. Remove decorative gradients, glows, glass blur and coloured shadows. If the project has no brand colour, pick one confident accent that is not purple or indigo.
+2. **Real surfaces.** Page background and card background differ by a small step in lightness, not by a heavy shadow. Use a 1px border or one soft shadow to separate a surface, never both.
+3. **A type scale.** At most four font sizes and two weights. Large headings get tighter tracking (about -0.02em) and a line-height near 1.1; body text gets 1.5. Numbers that are compared use `tabular-nums`.
+4. **A spacing scale.** Every gap, padding and margin comes from one scale based on 4px (4, 8, 12, 16, 24, 32, 48). Related things sit closer together than unrelated things.
+5. **Fewer boxes.** Remove cards inside cards and borders around things that whitespace already groups. A section needs a heading and space, not a frame.
+6. **One primary action per view.** One filled button. Everything else is a quiet secondary or a text button. Destructive actions are not styled as primary.
+7. **Hierarchy by weight and colour, not size alone.** Three text colours: primary, secondary and tertiary. Body text contrast at least 4.5:1, including the secondary colour.
+8. **Consistent radii.** One radius scale (for example 6, 10, 16). Nested corners are concentric: inner radius equals outer radius minus the padding between them.
+9. **Icons, not emoji.** Replace emoji used as icons or decoration with one consistent icon set (inline SVG, same stroke width, same size). Remove emoji from headings and buttons.
+10. **Alignment.** Left-align text and controls on a shared edge. Do not centre body copy or form fields. Right-align numbers in columns.
+11. **Plain, specific copy.** Sentence case. Delete filler: welcome banners, "NEW" and "PRO" badges that mean nothing, exclamation marks, subtitles that repeat the heading. Labels say what the thing is.
+12. **Controls that look like their state.** Inputs, buttons, tabs and switches each have one consistent height and shape, and visibly different default, hover, disabled and selected states.
 
-- Make the smallest change that meets the spec.
-- Reuse existing components, tokens and animation utilities before adding anything.
+## Step 3: The detail pass
+
+Fix every **Missing** item in Table B, in numerical order. For each one:
+
+- Build it with the tokens from Step 2.
+- Reuse existing components and animation utilities before adding anything.
 - Add a dependency only if the project has nothing that can do the job, and say so.
 - Wrap every animation in a `prefers-reduced-motion` check: with reduced motion, keep the state change and drop the movement.
 - Keep everything usable by keyboard and screen reader.
 - Keep existing element ids, class names and test ids.
 
-## Step 3: Report
+## Step 4: Report
 
-Print the table again with the new status, then one line per fix: what changed, in which file, and how to see it (for example "Archive every task: the list now shows an empty state").
+Print both tables again with the new status, then one line per change: what changed, in which file, and how to see it (for example "Archive every task: the list now shows an empty state").
 
 ## The 20 details
 

@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tasklane</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; background: #f6f6f4; color: #1a1a17; font-size: 15px; }
+  header { position: sticky; top: 0; z-index: 10; background: #fff; display: flex; align-items: center; gap: 16px; padding: 14px 28px; }
+  header h1 { font-size: 18px; margin-right: auto; }
+  input[type=text], input[type=email] { height: 38px; border: 1px solid #d9d8d2; border-radius: 8px; padding: 0 12px; font: inherit; background: #fff; }
+  #search { width: 260px; }
+  button { height: 38px; border: 0; border-radius: 8px; padding: 0 16px; font: inherit; font-weight: 600; background: #1a1a17; color: #fff; cursor: pointer; }
+  button.ghost { background: #ecebe6; color: #1a1a17; }
+  main { display: grid; grid-template-columns: 1fr 360px; gap: 24px; padding: 24px 28px; max-width: 1280px; }
+  .card { background: #fff; border: 1px solid #e6e5df; border-radius: 12px; padding: 20px; }
+  .card h2 { font-size: 15px; margin-bottom: 14px; }
+  .side { display: flex; flex-direction: column; gap: 16px; }
+  .stats { display: flex; gap: 32px; margin-bottom: 18px; }
+  .stats div span { display: block; font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stats div small { color: #77756c; }
+  .tabs { position: relative; display: inline-flex; background: #ecebe6; border-radius: 10px; padding: 4px; margin-bottom: 14px; }
+  .tabs button { position: relative; z-index: 1; background: none; color: #77756c; height: 32px; }
+  .tabs button.on { color: #1a1a17; }
+  .tab-ind { position: absolute; top: 4px; left: 0; height: 32px; width: 0; border-radius: 8px; background: #fff; }
+  #list { min-height: 300px; }
+  .task { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-bottom: 1px solid #efeee9; }
+  .task small { margin-left: auto; color: #77756c; }
+  .task button { height: 30px; padding: 0 10px; font-weight: 500; }
+  label { display: block; font-size: 13px; color: #77756c; margin-bottom: 6px; }
+  .field { margin-bottom: 12px; }
+  .field input { width: 100%; }
+  .row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; }
+  .key { display: flex; gap: 8px; align-items: center; }
+  .key code { flex: 1; background: #f6f6f4; border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+
+  /* ---- Detail pass ---- */
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  [hidden] { display: none !important; }
+
+  /* 2. Focus rings */
+  :focus-visible, .kbd :focus { outline: 2px solid #1a1a17; outline-offset: 2px; }
+
+  /* 19. Header shadow only once content is under it */
+  header.scrolled { box-shadow: 0 1px 0 #e6e5df, 0 6px 16px rgba(26, 26, 23, .06); }
+
+  /* 1 / 18. Empty states */
+  .empty { min-height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; padding: 24px; }
+  .empty h3 { font-size: 15px; }
+  .empty p { color: #77756c; max-width: 320px; line-height: 1.45; }
+  .empty button { margin-top: 10px; }
+  mark { background: #ecebe6; color: inherit; font-weight: 600; border-radius: 3px; padding: 0 1px; }
+
+  /* 4. Inline validation */
+  .field input[aria-invalid=true] { border-color: #b3261e; }
+  .error { color: #b3261e; font-size: 13px; margin-top: 6px; line-height: 1.35; }
+
+  /* 5 / 16. Button contents */
+  button { white-space: nowrap; }
+  button svg { vertical-align: -3px; margin-right: 6px; }
+  button[aria-disabled=true] { cursor: default; }
+  .spin { display: inline-block; width: 16px; height: 16px; vertical-align: -3px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); border-top-color: #fff; }
+  #copy { min-width: 100px; padding: 0 12px; }
+
+  /* 9. Switches */
+  label.row { font-size: 15px; color: inherit; margin: 0; cursor: pointer; }
+  .switch { -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 40px; height: 24px; border-radius: 12px; background: #8f8d84; cursor: pointer; }
+  .switch::before { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(26, 26, 23, .25); }
+  .switch:checked { background: #1a1a17; }
+  .switch:checked::before { transform: translateX(16px); }
+
+  /* 13. Hold to delete */
+  .del { position: relative; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+  .del span { position: relative; }
+  .del::before { content: ""; position: absolute; inset: 0; background: rgba(179, 38, 30, .24); transform: scaleX(0); transform-origin: left; }
+  .del.holding::before { transform: scaleX(1); }
+
+  /* 14. Reorder */
+  .grip { flex: none; display: grid; place-items: center; width: 20px; height: 30px; margin-right: -4px; color: #77756c; cursor: grab; touch-action: none; }
+  .moves { display: flex; gap: 2px; opacity: 0; }
+  .task:hover .moves, .task:focus-within .moves { opacity: 1; }
+  .task .move { width: 26px; padding: 0; background: none; color: #77756c; display: grid; place-items: center; }
+  .task .move svg { margin: 0; }
+  .task .move:disabled { opacity: .35; cursor: default; }
+  .task.lifted, .task.settling { z-index: 2; background: #fff; border-radius: 8px; border-bottom-color: transparent; }
+  .task.lifted { scale: 1.03; box-shadow: 0 8px 24px rgba(26, 26, 23, .14); }
+  .sorting { -webkit-user-select: none; user-select: none; }
+  .sorting .grip { cursor: grabbing; }
+  @media (hover: none) { .moves { opacity: 1; } }
+
+  /* 20. Connection banner */
+  .banner { position: fixed; left: 16px; right: 16px; bottom: 20px; z-index: 20; width: fit-content; margin: 0 auto; background: #1a1a17; color: #fff; font-size: 14px; line-height: 1.4; padding: 10px 16px; border-radius: 10px; box-shadow: 0 8px 24px rgba(26, 26, 23, .18); opacity: 0; }
+  .banner.show { opacity: 1; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    header { transition: box-shadow 150ms ease-out; }
+    /* 3. Press states (buttons 32px and taller only) */
+    button { transition: transform 120ms ease-out; }
+    button:not(.del):not(.move):active { transform: scale(.97); }
+    /* 7. Sliding tab indicator */
+    .tab-ind.ready { transition: transform 220ms ease-out, width 220ms ease-out; }
+    .tabs button { transition: color 220ms ease-out, transform 120ms ease-out; }
+    /* 8. Stagger, first appearance only */
+    .task.in { animation: rise 160ms ease-out backwards; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+    /* 5. Spinner */
+    .spin { animation: spin 700ms linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    /* 9. Thumb spring and track colour */
+    .switch { transition: background-color 200ms ease-out; }
+    .switch::before { transition: transform 200ms cubic-bezier(.34, 1.56, .64, 1); }
+    /* 12. Row exit */
+    .task.out { transition: height 150ms ease-in, padding 150ms ease-in, opacity 150ms ease-in; }
+    /* 13. Fill runs for 1s, snaps back quickly on release */
+    .del::before { transition: transform 150ms ease-out; }
+    .del.holding::before { transition: transform 1s linear; }
+    /* 14. Lift, neighbours slide, settle */
+    .task { transition: scale 150ms ease-out, box-shadow 150ms ease-out; }
+    .sorting .task { transition: translate 180ms ease-out, scale 150ms ease-out, box-shadow 150ms ease-out; }
+    .sorting .task.lifted { transition: scale 150ms ease-out, box-shadow 150ms ease-out; }
+    .sorting .task.settling { transition: translate 150ms ease-out, scale 150ms ease-out, box-shadow 150ms ease-out; }
+    .moves { transition: opacity 120ms ease-out; }
+    /* 20. Banner in 200ms, out 150ms */
+    .banner { translate: 0 8px; transition: opacity 150ms ease-in, translate 150ms ease-in; }
+    .banner.show { translate: 0 0; transition: opacity 200ms ease-out, translate 200ms ease-out; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    button:not(.del):not(.move):active { opacity: .85; }
+    .spin { width: auto; height: auto; border: 0; }
+    .spin::after { content: "\2026"; }
+    .del::before { transform: none; opacity: 0; }
+    .del.holding::before { transform: none; opacity: 1; transition: opacity 1s linear; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Tasklane</h1>
+  <input id="search" type="text" placeholder="Search tasks" aria-label="Search tasks" autocomplete="off">
+  <button id="new-task">New task</button>
+</header>
+
+<main>
+  <section class="card">
+    <div class="stats">
+      <div><span id="stat-open">6</span><small>Open</small></div>
+      <div><span id="stat-done">41</span><small>Done this month</small></div>
+    </div>
+    <div class="tabs" role="group" aria-label="Show tasks">
+      <span class="tab-ind" aria-hidden="true"></span>
+      <button id="tab-active" class="on" aria-pressed="true">Active</button>
+      <button id="tab-archived" aria-pressed="false">Archived</button>
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <aside class="side">
+    <div class="card">
+      <h2>Invite a teammate</h2>
+      <div class="field"><label for="email">Email</label><input id="email" type="email" placeholder="name@company.com"><p id="email-error" class="error" hidden></p></div>
+      <button id="invite-btn">Send invite</button>
+    </div>
+
+    <div class="card">
+      <h2>Billing</h2>
+      <div class="field"><label for="card">Card number</label><input id="card" type="text" placeholder="Card number" inputmode="numeric" autocomplete="cc-number"><p id="card-error" class="error" hidden></p></div>
+      <button id="pay-btn">Pay $49</button>
+    </div>
+
+    <div class="card">
+      <h2>Settings</h2>
+      <label class="row" for="set-digest"><span>Email digests</span><input id="set-digest" class="switch" type="checkbox" role="switch" aria-checked="true" checked></label>
+      <label class="row" for="set-alerts"><span>Desktop alerts</span><input id="set-alerts" class="switch" type="checkbox" role="switch" aria-checked="false"></label>
+    </div>
+
+    <div class="card">
+      <h2>API key</h2>
+      <div class="key"><code id="key">sk_live_9f2a71c0b8e4c41d</code><button id="copy" class="ghost"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></svg><span>Copy</span></button></div>
+    </div>
+  </aside>
+</main>
+
+<div id="net-banner" class="banner" role="status" aria-live="polite" hidden></div>
+<div id="live" class="sr" aria-live="polite"></div>
+
+<script>
+  var SEED = [
+    { id: 1, title: 'Design system audit', due: 'Today', archived: false },
+    { id: 2, title: 'Fix login redirect', due: 'Today', archived: false },
+    { id: 3, title: 'Landing page redesign', due: 'Tomorrow', archived: false },
+    { id: 4, title: 'Write changelog', due: 'Fri', archived: false },
+    { id: 5, title: 'Desktop app icons', due: 'Mon', archived: false },
+    { id: 6, title: 'Billing email copy', due: 'Next week', archived: false }
+  ];
+  var STORE = 'tasklane.tasks';
+  var tasks = loadTasks() || SEED;
+  var tab = 'active';
+  var query = '';      // lowercased, used for matching
+  var rawQuery = '';   // as typed, used in the "No results" message
+  var firstRender = true;
+  var online = navigator.onLine !== false;
+  var pending = 0;     // changes made while offline, waiting to sync
+
+  var $ = function (id) { return document.getElementById(id); };
+  var list = $('list');
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var ICON_CHECK = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>';
+  var ICON_COPY = $('copy').querySelector('svg').outerHTML;
+  var ICON_GRIP = '<svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor" aria-hidden="true"><circle cx="2" cy="3" r="1.3"/><circle cx="8" cy="3" r="1.3"/><circle cx="2" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="2" cy="13" r="1.3"/><circle cx="8" cy="13" r="1.3"/></svg>';
+  var chevron = function (d) { return '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; };
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+  }
+  function announce(msg) {
+    var live = $('live');
+    live.textContent = '';
+    setTimeout(function () { live.textContent = msg; }, 30);
+  }
+
+  /* ---- Local persistence (14: saved order, 20: changes kept on this device) ---- */
+  function loadTasks() {
+    try {
+      var saved = JSON.parse(localStorage.getItem(STORE));
+      return Array.isArray(saved) ? saved : null;
+    } catch (e) { return null; }
+  }
+  function saveTasks() {
+    try { localStorage.setItem(STORE, JSON.stringify(tasks)); return true; }
+    catch (e) { announce('Could not save your changes on this device.'); return false; }
+  }
+  function changed() {
+    saveTasks();
+    if (!online) pending++;
+  }
+
+  /* ---- 10. Number ticker ---- */
+  var statShown = null, statRaf = 0, statTimer = 0;
+  function setStat(n) {
+    var el = $('stat-open');
+    if (statShown === null || statShown === n || reduceMotion.matches) { statShown = n; el.textContent = n; return; }
+    var from = parseInt(el.textContent, 10) || 0, start = null, dur = 500;
+    statShown = n;
+    cancelAnimationFrame(statRaf); clearTimeout(statTimer);
+    var step = function (now) {
+      if (start === null) start = now;
+      var t = Math.min(1, (now - start) / dur);
+      el.textContent = Math.round(from + (n - from) * (1 - Math.pow(1 - t, 3)));
+      if (t < 1) statRaf = requestAnimationFrame(step);
+    };
+    statRaf = requestAnimationFrame(step);
+    // rAF is paused in background tabs: make sure the final value lands.
+    statTimer = setTimeout(function () { cancelAnimationFrame(statRaf); el.textContent = n; }, dur + 80);
+  }
+
+  /* ---- Rendering ---- */
+  function visible() {
+    return tasks.filter(function (t) {
+      return (tab === 'archived') === t.archived && t.title.toLowerCase().indexOf(query) !== -1;
+    });
+  }
+  function highlight(title) {
+    var i = query ? title.toLowerCase().indexOf(query) : -1;
+    if (i === -1) return esc(title);
+    return esc(title.slice(0, i)) + '<mark>' + esc(title.slice(i, i + query.length)) + '</mark>' + esc(title.slice(i + query.length));
+  }
+  function emptyState() {
+    if (query) {
+      return '<div class="empty"><h3>No results for ‘' + esc(rawQuery) + '’</h3>' +
+        '<p>No ' + (tab === 'archived' ? 'archived' : 'active') + ' task has that in its title.</p>' +
+        '<button data-act="clear-search">Clear search</button></div>';
+    }
+    if (tab === 'archived') {
+      return '<div class="empty"><h3>Nothing archived</h3>' +
+        '<p>Tasks you archive are kept here, out of the way. You haven’t archived any yet.</p>' +
+        '<button data-act="show-active">View active tasks</button></div>';
+    }
+    return '<div class="empty"><h3>No active tasks</h3>' +
+      '<p>Tasks you’re working on show up here. There are none right now.</p>' +
+      '<button data-act="new-task">New task</button></div>';
+  }
+  function render() {
+    var rows = visible();
+    if (!rows.length) {
+      list.innerHTML = emptyState();
+    } else {
+      list.innerHTML = rows.map(function (t, i) {
+        var name = esc(t.title);
+        // 8. Stagger: 40ms apart, capped so the last row is done by 300ms.
+        var enter = firstRender ? ' in" style="animation-delay:' + Math.min(i * 40, 140) + 'ms' : '';
+        return '<div class="task' + enter + '" data-id="' + t.id + '">' +
+          '<span class="grip" aria-hidden="true" title="Drag to reorder">' + ICON_GRIP + '</span>' +
+          '<input type="checkbox" aria-label="Mark ' + name + ' done"><span>' + highlight(t.title) + '</span><small>' + esc(t.due) + '</small>' +
+          '<span class="moves">' +
+            '<button class="move" data-dir="-1" aria-label="Move ' + name + ' up"' + (i === 0 ? ' disabled' : '') + '>' + chevron('M3 9l4-4 4 4') + '</button>' +
+            '<button class="move" data-dir="1" aria-label="Move ' + name + ' down"' + (i === rows.length - 1 ? ' disabled' : '') + '>' + chevron('M3 5l4 4 4-4') + '</button>' +
+          '</span>' +
+          '<button class="ghost del" aria-label="Delete ' + name + ' (press and hold)" title="Hold to delete"><span>Delete</span></button></div>';
+      }).join('');
+    }
+    firstRender = false;
+    setStat(tasks.filter(function (t) { return !t.archived; }).length);
+  }
+  function rowFor(id) { return list.querySelector('.task[data-id="' + id + '"]'); }
+
+  /* ---- 12. Removing a row: fade and collapse, then update ---- */
+  function removeTask(id) {
+    var row = rowFor(id);
+    var hadFocus = row && row.contains(document.activeElement);
+    var next = row && (row.nextElementSibling || row.previousElementSibling);
+    var nextId = next && next.getAttribute('data-id');
+    var finish = function () {
+      tasks = tasks.filter(function (t) { return String(t.id) !== String(id); });
+      changed();
+      render();
+      if (hadFocus) {
+        var target = nextId && rowFor(nextId) ? rowFor(nextId).querySelector('.del') : $('new-task');
+        target.focus();
+      }
+    };
+    if (!row || reduceMotion.matches) { finish(); return; }
+    row.style.height = row.offsetHeight + 'px';
+    row.style.overflow = 'hidden';
+    row.offsetHeight; // commit the start height
+    row.classList.add('out');
+    row.style.height = '0px';
+    row.style.paddingTop = row.style.paddingBottom = '0px';
+    row.style.opacity = '0';
+    setTimeout(finish, 160);
+  }
+
+  function addTask() {
+    var t = { id: Date.now(), title: 'Untitled task', due: 'Today', archived: false };
+    tasks.unshift(t);
+    changed();
+    render();
+    var row = rowFor(t.id);
+    if (!row || reduceMotion.matches) return;
+    // 12. A row that will animate out also animates in, pushing its neighbours down.
+    var h = row.offsetHeight;
+    row.style.overflow = 'hidden';
+    row.style.height = '0px';
+    row.style.opacity = '0';
+    row.style.paddingTop = row.style.paddingBottom = '0px';
+    row.offsetHeight;
+    row.style.transition = 'height 200ms ease-out, padding 200ms ease-out, opacity 200ms ease-out';
+    row.style.height = h + 'px';
+    row.style.opacity = '';
+    row.style.paddingTop = row.style.paddingBottom = '';
+    setTimeout(function () { row.removeAttribute('style'); }, 220);
+  }
+
+  /* ---- 18. Debounced search ---- */
+  var searchTimer = 0;
+  function applySearch() {
+    clearTimeout(searchTimer);
+    rawQuery = $('search').value.trim();
+    query = rawQuery.toLowerCase();
+    render();
+  }
+  $('search').addEventListener('input', function () {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(applySearch, 200);
+  });
+
+  /* ---- 7. Tabs with one sliding indicator ---- */
+  var indicator = document.querySelector('.tab-ind');
+  function placeIndicator() {
+    var on = $('tab-' + tab);
+    indicator.style.width = on.offsetWidth + 'px';
+    indicator.style.transform = 'translateX(' + on.offsetLeft + 'px)';
+  }
+  function setTab(name) {
+    tab = name;
+    ['active', 'archived'].forEach(function (n) {
+      $('tab-' + n).className = n === name ? 'on' : '';
+      $('tab-' + n).setAttribute('aria-pressed', n === name ? 'true' : 'false');
+    });
+    placeIndicator();
+    render();
+  }
+  ['active', 'archived'].forEach(function (name) {
+    $('tab-' + name).addEventListener('click', function () { setTab(name); });
+  });
+  placeIndicator();
+  indicator.offsetWidth; // place it once without animating
+  indicator.classList.add('ready');
+  window.addEventListener('resize', placeIndicator);
+
+  /* ---- 4. Inline validation ---- */
+  function setError(input, msg) {
+    var box = $(input.id + '-error');
+    if (msg) {
+      box.textContent = msg;
+      box.hidden = false;
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', box.id);
+    } else {
+      box.hidden = true;
+      box.textContent = '';
+      input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-describedby');
+    }
+  }
+  function emailProblem(v, required) {
+    v = v.trim();
+    if (!v) return required ? 'Enter your teammate’s email address, like name@company.com.' : '';
+    if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return '';
+    if (/^[^@\s]+@[^@\s.]+$/.test(v)) return 'Add the rest of the domain, like ' + v + '.com.';
+    return 'Enter the full address, like name@company.com.';
+  }
+  function luhn(d) {
+    var sum = 0, alt = false;
+    for (var i = d.length - 1; i >= 0; i--) {
+      var n = +d[i];
+      if (alt) { n *= 2; if (n > 9) n -= 9; }
+      sum += n; alt = !alt;
+    }
+    return sum % 10 === 0;
+  }
+  function cardProblem(v, required) {
+    var d = v.replace(/\D/g, '');
+    if (!d) return required ? 'Enter your card number to pay.' : '';
+    if (d.length < 13) return 'That number is too short. Enter all the digits on the front of your card.';
+    if (!luhn(d)) return 'That number doesn’t match a card. Check the digits and try again.';
+    return '';
+  }
+  function wireValidation(input, problem) {
+    var check = function () { setError(input, problem(input.value, false)); };
+    input.addEventListener('blur', check);
+    input.addEventListener('change', check);
+    // Never nag while typing; only clear an error the moment the value is valid.
+    input.addEventListener('input', function () {
+      if (input.getAttribute('aria-invalid') && !problem(input.value, false)) setError(input, '');
+    });
+  }
+  wireValidation($('email'), emailProblem);
+  wireValidation($('card'), cardProblem);
+
+  $('invite-btn').addEventListener('click', function () {
+    var email = $('email');
+    var msg = emailProblem(email.value, true);
+    setError(email, msg);
+    if (msg) { email.focus(); return; }
+    email.value = '';
+  });
+
+  /* ---- 17. Card number mask ---- */
+  $('card').addEventListener('input', function () {
+    var el = this, v = el.value;
+    var caret = el.selectionStart == null ? v.length : el.selectionStart;
+    var digitsBefore = v.slice(0, caret).replace(/\D/g, '').length;
+    var digits = v.replace(/\D/g, '').slice(0, 19);
+    var out = digits.replace(/(.{4})(?=.)/g, '$1 ');
+    if (out === v) return;
+    el.value = out;
+    if (document.activeElement !== el) return;
+    // Put the caret back after the same digit it was after.
+    var pos = 0, seen = 0;
+    while (pos < out.length && seen < digitsBefore) { if (/\d/.test(out[pos])) seen++; pos++; }
+    el.setSelectionRange(pos, pos);
+  });
+
+  /* ---- 5. Loading button ---- */
+  var paying = false;
+  $('pay-btn').addEventListener('click', function () {
+    var btn = this, card = $('card');
+    if (paying) return;
+    var msg = cardProblem(card.value, true);
+    setError(card, msg);
+    if (msg) { card.focus(); return; }
+    paying = true;
+    var label = btn.innerHTML;
+    btn.style.width = btn.offsetWidth + 'px';
+    btn.setAttribute('aria-disabled', 'true');
+    btn.setAttribute('aria-busy', 'true');
+    // Only show the spinner if the work outlasts 150ms.
+    var spinTimer = setTimeout(function () {
+      btn.innerHTML = '<span class="spin" aria-hidden="true"></span><span class="sr">Processing payment</span>';
+    }, 150);
+    setTimeout(function () {
+      clearTimeout(spinTimer);
+      btn.removeAttribute('aria-busy');
+      btn.textContent = 'Done'; // no icon: the locked width only fits the word
+      announce('Payment complete.');
+      setTimeout(function () {
+        btn.innerHTML = label;
+        btn.style.width = '';
+        btn.removeAttribute('aria-disabled');
+        paying = false;
+      }, 1500);
+    }, 2000);
+  });
+
+  /* ---- 9. Switches ---- */
+  ['set-digest', 'set-alerts'].forEach(function (id) {
+    $(id).addEventListener('change', function () { this.setAttribute('aria-checked', this.checked ? 'true' : 'false'); });
+  });
+
+  /* ---- 16. Copy confirmation ---- */
+  var copyTimer = 0;
+  $('copy').addEventListener('click', function () {
+    var btn = this, key = $('key');
+    var show = function (icon, text, said) {
+      btn.innerHTML = icon + '<span>' + text + '</span>';
+      announce(said);
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(function () { btn.innerHTML = ICON_COPY + '<span>Copy</span>'; }, 2000);
+    };
+    var ok = function () { show(ICON_CHECK, 'Copied', 'API key copied.'); };
+    var failed = function () {
+      // Could not reach the clipboard: select the key so it can be copied by hand.
+      var range = document.createRange();
+      range.selectNodeContents(key);
+      var sel = window.getSelection();
+      sel.removeAllRanges(); sel.addRange(range);
+      var done = false;
+      try { done = document.execCommand('copy'); } catch (e) {}
+      if (done) { sel.removeAllRanges(); ok(); }
+      else show(ICON_COPY, 'Copy', 'Could not copy. The key is selected, press Control or Command C.');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(key.textContent).then(ok, failed);
+    else failed();
+  });
+
+  $('new-task').addEventListener('click', addTask);
+
+  /* ---- 1 / 18. Empty-state actions ---- */
+  list.addEventListener('click', function (e) {
+    var act = e.target.closest('[data-act]');
+    if (!act) return;
+    var what = act.getAttribute('data-act');
+    if (what === 'clear-search') { $('search').value = ''; applySearch(); $('search').focus(); }
+    if (what === 'show-active') { setTab('active'); $('tab-active').focus(); }
+    if (what === 'new-task') { addTask(); var first = list.querySelector('.del'); if (first) first.focus(); }
+  });
+
+  /* ---- 13. Hold to delete (pointer, or hold Space / Enter) ---- */
+  var hold = null, lastRelease = 0, armed = null, armTimer = 0;
+  function setDelLabel(btn, text, ms) {
+    btn.style.minWidth = btn.offsetWidth + 'px';
+    btn.firstChild.textContent = text;
+    setTimeout(function () { if (btn.isConnected) btn.firstChild.textContent = 'Delete'; }, ms);
+  }
+  function startHold(btn) {
+    if (hold) return;
+    btn.classList.add('holding');
+    hold = { btn: btn, timer: setTimeout(function () {
+      hold = null;
+      lastRelease = Date.now() + 600; // swallow the click that follows the release
+      removeTask(btn.closest('.task').getAttribute('data-id'));
+    }, 1000) };
+  }
+  function endHold(showHint) {
+    if (!hold) return;
+    var btn = hold.btn;
+    clearTimeout(hold.timer);
+    hold = null;
+    lastRelease = Date.now();
+    btn.classList.remove('holding');
+    if (showHint) { setDelLabel(btn, 'Hold', 1200); announce('Keep holding for one second to delete.'); }
+  }
+  list.addEventListener('pointerdown', function (e) {
+    var btn = e.target.closest('.del');
+    if (btn && e.button === 0) startHold(btn);
+  });
+  ['pointerup', 'pointercancel'].forEach(function (type) {
+    list.addEventListener(type, function () { endHold(type === 'pointerup'); });
+  });
+  list.addEventListener('pointerout', function (e) {
+    if (hold && e.target.closest('.del') === hold.btn && !hold.btn.contains(e.relatedTarget)) endHold(false);
+  });
+  list.addEventListener('contextmenu', function (e) { if (e.target.closest('.del')) e.preventDefault(); });
+  list.addEventListener('keydown', function (e) {
+    var btn = e.target.closest('.del');
+    if (!btn || (e.key !== ' ' && e.key !== 'Enter')) return;
+    e.preventDefault();
+    if (!e.repeat) startHold(btn);
+  });
+  list.addEventListener('keyup', function (e) {
+    if (!e.target.closest('.del') || (e.key !== ' ' && e.key !== 'Enter')) return;
+    e.preventDefault();
+    endHold(true);
+  });
+  list.addEventListener('focusout', function (e) { if (hold && e.target === hold.btn) endHold(false); });
+  // Assistive tech activates buttons with a bare click (no press to hold): confirm with a second activation.
+  list.addEventListener('click', function (e) {
+    var btn = e.target.closest('.del');
+    if (!btn || hold || Date.now() - lastRelease < 400) return;
+    if (armed === btn) {
+      clearTimeout(armTimer); armed = null;
+      removeTask(btn.closest('.task').getAttribute('data-id'));
+      return;
+    }
+    armed = btn;
+    setDelLabel(btn, 'Confirm', 4000);
+    announce('Activate again to delete.');
+    clearTimeout(armTimer);
+    armTimer = setTimeout(function () { armed = null; }, 4000);
+  });
+
+  /* ---- 14. Reorder: drag handle, plus move up / down buttons ---- */
+  function moveTask(id, toIndex) {
+    var vis = visible();
+    var item = vis.filter(function (t) { return String(t.id) === String(id); })[0];
+    if (!item) return;
+    var rest = vis.filter(function (t) { return t !== item; });
+    tasks.splice(tasks.indexOf(item), 1);
+    if (!rest.length) tasks.push(item);
+    else if (toIndex >= rest.length) tasks.splice(tasks.indexOf(rest[rest.length - 1]) + 1, 0, item);
+    else tasks.splice(tasks.indexOf(rest[Math.max(0, toIndex)]), 0, item);
+    changed();
+  }
+  list.addEventListener('click', function (e) {
+    var btn = e.target.closest('.move');
+    if (!btn) return;
+    var row = btn.closest('.task'), id = row.getAttribute('data-id');
+    var rows = Array.prototype.slice.call(list.querySelectorAll('.task'));
+    var dir = +btn.getAttribute('data-dir'), to = rows.indexOf(row) + dir;
+    if (to < 0 || to >= rows.length) return;
+    moveTask(id, to);
+    render();
+    var again = rowFor(id).querySelector('.move[data-dir="' + dir + '"]');
+    if (again.disabled) again = rowFor(id).querySelector('.move[data-dir="' + -dir + '"]');
+    again.focus();
+    announce('Moved to position ' + (to + 1) + ' of ' + rows.length + '.');
+  });
+  list.addEventListener('pointerdown', function (e) {
+    var grip = e.target.closest('.grip');
+    if (!grip || e.button !== 0) return;
+    e.preventDefault();
+    var row = grip.closest('.task');
+    var rows = Array.prototype.slice.call(list.querySelectorAll('.task'));
+    var from = rows.indexOf(row), to = from, h = row.offsetHeight, startY = e.clientY;
+    list.classList.add('sorting');
+    row.classList.add('lifted');
+    try { grip.setPointerCapture(e.pointerId); } catch (err) {}
+    var onMove = function (ev) {
+      var dy = Math.max(-from * h, Math.min((rows.length - 1 - from) * h, ev.clientY - startY));
+      row.style.translate = '0 ' + dy + 'px';
+      to = from + Math.round(dy / h);
+      rows.forEach(function (r, i) {
+        if (r === row) return;
+        var shift = (i > from && i <= to) ? -h : (i < from && i >= to) ? h : 0;
+        r.style.translate = shift ? '0 ' + shift + 'px' : '';
+      });
+    };
+    var onEnd = function (ev) {
+      grip.removeEventListener('pointermove', onMove);
+      grip.removeEventListener('pointerup', onEnd);
+      grip.removeEventListener('pointercancel', onEnd);
+      if (ev.type === 'pointercancel') to = from;
+      row.classList.remove('lifted');
+      row.classList.add('settling');
+      row.style.translate = '0 ' + (to - from) * h + 'px';
+      rows.forEach(function (r, i) {
+        if (r !== row && to === from) r.style.translate = '';
+      });
+      setTimeout(function () {
+        list.classList.remove('sorting');
+        if (to !== from) moveTask(row.getAttribute('data-id'), to);
+        render();
+      }, reduceMotion.matches ? 0 : 160);
+    };
+    grip.addEventListener('pointermove', onMove);
+    grip.addEventListener('pointerup', onEnd);
+    grip.addEventListener('pointercancel', onEnd);
+  });
+
+  /* ---- 19. Header shadow after scroll ---- */
+  var header = document.querySelector('header');
+  var onScroll = function () { header.classList.toggle('scrolled', window.scrollY > 0); };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  /* ---- 2. Keyboard focus fallback for script-moved focus ---- */
+  document.addEventListener('keydown', function (e) { if (e.key === 'Tab') document.documentElement.classList.add('kbd'); });
+  document.addEventListener('pointerdown', function () { document.documentElement.classList.remove('kbd'); });
+
+  /* ---- 20. Offline / online ---- */
+  var banner = $('net-banner'), bannerTimer = 0;
+  function showBanner(text) {
+    clearTimeout(bannerTimer);
+    banner.textContent = text;
+    banner.hidden = false;
+    banner.offsetWidth;
+    banner.classList.add('show');
+  }
+  function hideBanner() {
+    banner.classList.remove('show');
+    bannerTimer = setTimeout(function () { banner.hidden = true; }, 160);
+  }
+  function syncPending() {
+    // This demo has no server. A real build would push the locally saved tasks here.
+    var n = pending;
+    pending = 0;
+    return n;
+  }
+  function goOffline() {
+    online = false;
+    showBanner('You’re offline. You can keep working on your tasks. Changes are saved on this device.');
+  }
+  function goOnline() {
+    if (online) return;
+    online = true;
+    var n = syncPending();
+    showBanner('Back online.' + (n ? ' ' + n + (n === 1 ? ' change' : ' changes') + ' synced.' : ''));
+    bannerTimer = setTimeout(hideBanner, 4000);
+  }
+  window.addEventListener('offline', goOffline);
+  window.addEventListener('online', goOnline);
+  if (!online) goOffline();
+
+  render();
+</script>
+<script src="shots.js"></script>
+</body>
+</html>

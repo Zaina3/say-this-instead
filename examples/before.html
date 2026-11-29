@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tasklane</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; outline: none; }
+  body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; background: #f6f6f4; color: #1a1a17; font-size: 15px; }
+  header { position: sticky; top: 0; background: #fff; display: flex; align-items: center; gap: 16px; padding: 14px 28px; }
+  header h1 { font-size: 18px; margin-right: auto; }
+  input[type=text], input[type=email] { height: 38px; border: 1px solid #d9d8d2; border-radius: 8px; padding: 0 12px; font: inherit; background: #fff; }
+  #search { width: 260px; }
+  button { height: 38px; border: 0; border-radius: 8px; padding: 0 16px; font: inherit; font-weight: 600; background: #1a1a17; color: #fff; cursor: pointer; }
+  button.ghost { background: #ecebe6; color: #1a1a17; }
+  main { display: grid; grid-template-columns: 1fr 360px; gap: 24px; padding: 24px 28px; max-width: 1280px; }
+  .card { background: #fff; border: 1px solid #e6e5df; border-radius: 12px; padding: 20px; }
+  .card h2 { font-size: 15px; margin-bottom: 14px; }
+  .side { display: flex; flex-direction: column; gap: 16px; }
+  .stats { display: flex; gap: 32px; margin-bottom: 18px; }
+  .stats div span { display: block; font-size: 30px; font-weight: 700; }
+  .stats div small { color: #77756c; }
+  .tabs { display: inline-flex; background: #ecebe6; border-radius: 10px; padding: 4px; margin-bottom: 14px; }
+  .tabs button { background: none; color: #77756c; height: 32px; }
+  .tabs button.on { background: #fff; color: #1a1a17; }
+  #list { min-height: 300px; }
+  .task { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-bottom: 1px solid #efeee9; }
+  .task small { margin-left: auto; color: #77756c; }
+  .task button { height: 30px; padding: 0 10px; font-weight: 500; }
+  label { display: block; font-size: 13px; color: #77756c; margin-bottom: 6px; }
+  .field { margin-bottom: 12px; }
+  .field input { width: 100%; }
+  .row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; }
+  .key { display: flex; gap: 8px; align-items: center; }
+  .key code { flex: 1; background: #f6f6f4; border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Tasklane</h1>
+  <input id="search" type="text" placeholder="Search tasks">
+  <button id="new-task">New task</button>
+</header>
+
+<main>
+  <section class="card">
+    <div class="stats">
+      <div><span id="stat-open">6</span><small>Open</small></div>
+      <div><span id="stat-done">41</span><small>Done this month</small></div>
+    </div>
+    <div class="tabs">
+      <button id="tab-active" class="on">Active</button>
+      <button id="tab-archived">Archived</button>
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <aside class="side">
+    <div class="card">
+      <h2>Invite a teammate</h2>
+      <div class="field"><label for="email">Email</label><input id="email" type="email" placeholder="name@company.com"></div>
+      <button id="invite-btn">Send invite</button>
+    </div>
+
+    <div class="card">
+      <h2>Billing</h2>
+      <div class="field"><label for="card">Card number</label><input id="card" type="text" placeholder="Card number"></div>
+      <button id="pay-btn">Pay $49</button>
+    </div>
+
+    <div class="card">
+      <h2>Settings</h2>
+      <div class="row"><span>Email digests</span><input id="set-digest" type="checkbox" checked></div>
+      <div class="row"><span>Desktop alerts</span><input id="set-alerts" type="checkbox"></div>
+    </div>
+
+    <div class="card">
+      <h2>API key</h2>
+      <div class="key"><code id="key">sk_live_9f2a71c0b8e4c41d</code><button id="copy" class="ghost">Copy</button></div>
+    </div>
+  </aside>
+</main>
+
+<script>
+  var tasks = [
+    { id: 1, title: 'Design system audit', due: 'Today', archived: false },
+    { id: 2, title: 'Fix login redirect', due: 'Today', archived: false },
+    { id: 3, title: 'Landing page redesign', due: 'Tomorrow', archived: false },
+    { id: 4, title: 'Write changelog', due: 'Fri', archived: false },
+    { id: 5, title: 'Desktop app icons', due: 'Mon', archived: false },
+    { id: 6, title: 'Billing email copy', due: 'Next week', archived: false }
+  ];
+  var tab = 'active';
+  var query = '';
+
+  function render() {
+    var list = document.getElementById('list');
+    var rows = tasks.filter(function (t) {
+      return (tab === 'archived') === t.archived && t.title.toLowerCase().indexOf(query) !== -1;
+    });
+    list.innerHTML = rows.map(function (t) {
+      return '<div class="task"><input type="checkbox"><span>' + t.title + '</span><small>' + t.due + '</small>' +
+        '<button class="ghost" onclick="removeTask(' + t.id + ')">Delete</button></div>';
+    }).join('');
+    document.getElementById('stat-open').textContent = tasks.filter(function (t) { return !t.archived; }).length;
+  }
+
+  function removeTask(id) {
+    if (confirm('Are you sure?')) {
+      tasks = tasks.filter(function (t) { return t.id !== id; });
+      render();
+    }
+  }
+
+  document.getElementById('search').addEventListener('input', function (e) {
+    query = e.target.value.toLowerCase();
+    render();
+  });
+
+  ['active', 'archived'].forEach(function (name) {
+    document.getElementById('tab-' + name).addEventListener('click', function () {
+      tab = name;
+      document.getElementById('tab-active').className = name === 'active' ? 'on' : '';
+      document.getElementById('tab-archived').className = name === 'archived' ? 'on' : '';
+      render();
+    });
+  });
+
+  document.getElementById('invite-btn').addEventListener('click', function () {
+    var v = document.getElementById('email').value;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { alert('Invalid email'); return; }
+    document.getElementById('email').value = '';
+  });
+
+  document.getElementById('pay-btn').addEventListener('click', function () {
+    var btn = this;
+    setTimeout(function () { btn.textContent = 'Done'; }, 2000);
+  });
+
+  document.getElementById('copy').addEventListener('click', function () {
+    if (navigator.clipboard) navigator.clipboard.writeText(document.getElementById('key').textContent).catch(function () {});
+  });
+
+  document.getElementById('new-task').addEventListener('click', function () {
+    tasks.unshift({ id: Date.now(), title: 'Untitled task', due: 'Today', archived: false });
+    render();
+  });
+
+  render();
+</script>
+<script src="shots.js"></script>
+</body>
+</html>

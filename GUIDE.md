@@ -1,6 +1,6 @@
 # The guide
 
-Each entry has the vague thing people tell their agent, the precise thing to say instead, why it matters, and what "done" looks like. You do not need to memorise the numbers. You need the name: the name tells the agent where to look.
+There are 32 entries: 20 details about how the interface behaves, then 12 rules about how it looks. Each entry has the vague thing people tell their agent, the precise thing to say instead, why it matters, and what "done" looks like. You do not need to memorise the numbers. You need the name: the name tells the agent where to look.
 
 ## 1. Empty states
 
@@ -141,3 +141,93 @@ Each entry has the vague thing people tell their agent, the precise thing to say
 - **Say:** "Handle offline: listen for `offline` and `online`, show a non-blocking banner, keep changes locally, confirm when back online."
 - **Why:** Connections drop. An app that says so, and keeps your work, is trusted.
 - **Done when:** turning off the network shows a banner instead of an error, and turning it on confirms the sync.
+
+---
+
+# The look
+
+The first twenty are about how the interface behaves. These twelve are about how it looks. They run in this order in the prompt, and colour is last on purpose: when the structure is right, changing the palette is one small step. When it is wrong, new colours only repaint the mess.
+
+## 21. Real surfaces
+
+- **Instead of:** "too many shadows"
+- **Say:** "Separate surfaces with a small step in lightness and either a 1px border or one soft shadow, never both. Remove the heavy and coloured shadows."
+- **Why:** A big shadow under every card makes everything float at the same height, so nothing is in front.
+- **Done when:** you can tell page from card without any shadow darker than a hint.
+
+## 22. Type scale
+
+- **Instead of:** "the text feels random"
+- **Say:** "Use a type scale: at most four sizes and two weights. Tighten the tracking on large headings and give body text a 1.5 line-height."
+- **Why:** Nine nearly equal sizes read as noise. A few clearly different sizes read as structure.
+- **Done when:** you can list every font size on the screen on one hand.
+
+## 23. Spacing scale
+
+- **Instead of:** "it feels cramped"
+- **Say:** "Put every gap, padding and margin on a 4px scale (4, 8, 12, 16, 24, 32, 48), with related things closer together than unrelated things."
+- **Why:** Spacing is what groups things. Uneven gaps group them by accident.
+- **Done when:** no spacing value in the styles is off the scale, and you can see the groups without any borders.
+
+## 24. Fewer boxes
+
+- **Instead of:** "boxes inside boxes"
+- **Say:** "Remove cards inside cards and borders around anything that whitespace already groups. A section gets a heading and space, not a frame."
+- **Why:** Every border is a line the eye has to cross. Nested frames make a simple form look complicated.
+- **Done when:** no bordered box sits directly inside another bordered box.
+
+## 25. One primary action
+
+- **Instead of:** "everything is shouting"
+- **Say:** "One filled button per view. Make every other action a quiet secondary or text button, and never style a destructive action as primary."
+- **Why:** If five buttons are filled, none of them is the next step.
+- **Done when:** you can squint at the screen and one button stands out.
+
+## 26. Text hierarchy
+
+- **Instead of:** "I don't know where to look"
+- **Say:** "Use three text colours, primary, secondary and tertiary, and set hierarchy with weight and colour as well as size. Keep body text at 4.5:1 contrast or better."
+- **Why:** Size alone gives you two levels. Weight and colour give you the rest without making anything huge.
+- **Done when:** the heading, the supporting line and the hint are clearly three different levels, and all three are readable.
+
+## 27. Concentric radii
+
+- **Instead of:** "the corners look off"
+- **Say:** "Use one radius scale, and make nested corners concentric: inner radius equals outer radius minus the padding between them."
+- **Why:** A pill inside a square inside a rounded card looks like parts from three different apps.
+- **Done when:** every corner comes from the scale, and inner corners follow the curve of the corner they sit in.
+
+## 28. Icons, not emoji
+
+- **Instead of:** "it looks childish"
+- **Say:** "Replace emoji used as icons with one icon set: inline SVG, same stroke width, same size. Remove emoji from headings and buttons."
+- **Why:** Emoji are drawn by the operating system, in full colour, differently on every device. They never match the rest of the interface.
+- **Done when:** there is no emoji in any heading, button, label or placeholder.
+
+## 29. Left alignment
+
+- **Instead of:** "it's all over the place"
+- **Say:** "Left-align text and controls on a shared edge. Do not centre body copy or form fields. Right-align numbers in columns."
+- **Why:** A shared left edge gives the eye one line to follow down the page. Centred text gives every line a different start.
+- **Done when:** you can draw one vertical line that most of the content starts on.
+
+## 30. Plain copy
+
+- **Instead of:** "it sounds like an ad"
+- **Say:** "Rewrite the copy in sentence case. Delete welcome banners, meaningless badges, exclamation marks and subtitles that repeat the heading. Labels say what the thing is."
+- **Why:** "Supercharge your productivity today!" tells nobody what the button does.
+- **Done when:** every heading and label would still make sense read aloud to someone who cannot see the screen.
+
+## 31. Visible states
+
+- **Instead of:** "which one is selected?"
+- **Say:** "Give inputs, buttons, tabs and switches one height and shape each, with visibly different default, hover, disabled and selected states."
+- **Why:** A control that looks the same on and off makes people click twice to find out.
+- **Done when:** a screenshot alone tells you which tab is selected and which button is disabled.
+
+## 32. One accent colour
+
+- **Instead of:** "it looks AI-made"
+- **Say:** "Use a neutral palette and exactly one accent colour, only for the primary action and the current selection. Remove decorative gradients, glows, glass blur and coloured shadows."
+- **Why:** The purple gradient is the default every model reaches for, so it is the fastest way to look generated. One accent, used rarely, is what makes it mean something.
+- **Done when:** removing the accent colour would leave a fully grey interface, and the accent appears in fewer than a handful of places.

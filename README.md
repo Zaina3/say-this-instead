@@ -1,30 +1,82 @@
 # Say this instead
 
-One prompt that takes an AI-built interface from "obviously generated" to "someone designed this": a 12-rule visual pass, then the twenty interaction details that AI-built apps usually miss.
+One prompt that takes an AI-built interface from "obviously generated" to "someone designed this": twenty interaction details and a 12-rule visual pass that AI-built apps usually miss.
 
 "Make it better" gives an agent nothing to work with. "Add an empty state" does. Each detail here is a name you can say, with a spec the agent can build to.
 
-## Before and after
+## Before and after, component by component
 
-The example is a small task app in one HTML file. [`examples/before.html`](examples/before.html) is the starting point. [`examples/after.html`](examples/after.html) is what a coding agent produced from it with [`PROMPT.md`](PROMPT.md) and nothing else. Its own audit and change list is in [`examples/REPORT.md`](examples/REPORT.md).
+Each pair is the same component from the same small task app: on the left as a coding agent typically builds it, on the right after the agent ran [`PROMPT.md`](PROMPT.md) and nothing else. Both images in a pair are taken after the same scripted action, so the only difference is what the prompt changed.
 
-On this app all 12 visual rules failed before and pass after. Of the 20 details, the agent fixed 17 and marked 3 as not applicable: autosaved drafts, origin-aware menus and pull to refresh, because the app has no long text field, no dropdown and no feed. The report also lists what is not to spec, including a red used for errors alongside the single accent.
-
-Both screenshots in each pair are taken after the same scripted actions ([`examples/shots.js`](examples/shots.js)), so the only difference is what the prompt changed. The script also freezes CSS transitions at their end state and stands in a clipboard that accepts writes, because headless Chrome refuses them.
-
-**Searching, a bad email, a card number, a copy, a payment, and a dropped connection**
+**Inline validation.** A bad email, after leaving the field.
 
 | Before | After |
 |---|---|
-| ![Before](images/before-1.png) | ![After](images/after-1.png) |
+| <img src="images/validation-before.png" width="380" alt="Inline validation, before"> | <img src="images/validation-after.png" width="380" alt="Inline validation, after"> |
 
-**An empty tab, and keyboard focus**
+**Input masks and loading buttons.** A card number typed, then Pay clicked.
 
 | Before | After |
 |---|---|
-| ![Before](images/before-2.png) | ![After](images/after-2.png) |
+| <img src="images/payment-before.png" width="380" alt="Input masks and loading buttons, before"> | <img src="images/payment-after.png" width="380" alt="Input masks and loading buttons, after"> |
 
-Screenshots only show the details that are visible in a still frame. Open the two HTML files to feel the rest: press states, sliding tabs, exit animations, hold to confirm.
+**Copy confirmation.** Copy clicked.
+
+| Before | After |
+|---|---|
+| <img src="images/copy-before.png" width="380" alt="Copy confirmation, before"> | <img src="images/copy-after.png" width="380" alt="Copy confirmation, after"> |
+
+**Springy toggles.** Two settings, one on and one off.
+
+| Before | After |
+|---|---|
+| <img src="images/settings-before.png" width="380" alt="Springy toggles, before"> | <img src="images/settings-after.png" width="380" alt="Springy toggles, after"> |
+
+**Empty states.** The Archived tab, with nothing in it.
+
+| Before | After |
+|---|---|
+| <img src="images/empty-state-before.png" width="380" alt="Empty states, before"> | <img src="images/empty-state-after.png" width="380" alt="Empty states, after"> |
+
+**Search highlights.** Searching for "des".
+
+| Before | After |
+|---|---|
+| <img src="images/search-before.png" width="380" alt="Search highlights, before"> | <img src="images/search-after.png" width="380" alt="Search highlights, after"> |
+
+**Type scale and real surfaces.** Two headline numbers.
+
+| Before | After |
+|---|---|
+| <img src="images/stats-before.png" width="380" alt="Type scale and real surfaces, before"> | <img src="images/stats-after.png" width="380" alt="Type scale and real surfaces, after"> |
+
+**One primary action.** One task row.
+
+| Before | After |
+|---|---|
+| <img src="images/task-row-before.png" width="380" alt="One primary action, before"> | <img src="images/task-row-after.png" width="380" alt="One primary action, after"> |
+
+**Icons, not emoji, and plain copy.** The header. Before, then after.
+
+![Icons, not emoji, and plain copy, before](images/header-before.png)
+
+![Icons, not emoji, and plain copy, after](images/header-after.png)
+
+**Focus rings.** The header after pressing Tab twice. Before, then after.
+
+![Focus rings, before](images/focus-before.png)
+
+![Focus rings, after](images/focus-after.png)
+
+**Offline banners.** The header after the connection drops. Before, then after.
+
+![Offline banners, before](images/offline-before.png)
+
+![Offline banners, after](images/offline-after.png)
+
+The components come from two full pages you can open: [`examples/before.html`](examples/before.html) and [`examples/after.html`](examples/after.html). The agent's own audit and change list is in [`examples/REPORT.md`](examples/REPORT.md). On this app all 12 look rules failed before and pass after. Of the 20 details, the agent fixed 17 and marked 3 as not applicable: autosaved drafts, origin-aware menus and pull to refresh, because the app has no long text field, no dropdown and no feed. The report also lists what is not to spec, including a red used for errors alongside the single accent. It numbers the look rules in the prompt's earlier order, with "One accent" first.
+
+Stills only show what is visible in one frame. Open the two HTML files to feel the rest: press states, sliding tabs, exit animations, hold to confirm.
 
 ## Use it
 
@@ -34,11 +86,10 @@ Screenshots only show the details that are visible in a still frame. Open the tw
 
 The prompt audits first and edits second. It keeps every feature, your content and the page structure, and it adds no sections or pages.
 
-## The visual pass
+## The 32 things to say
 
-One accent colour. Real surfaces instead of heavy shadows. A type scale. A spacing scale. Fewer boxes. One primary action per view. Hierarchy by weight and colour. Consistent, concentric radii. Icons instead of emoji. Left alignment. Plain, specific copy. Controls that look like their state.
+The 20 details, how it behaves:
 
-## The 20 details
 
 | # | Instead of | Say |
 |---|---|---|
@@ -63,12 +114,29 @@ One accent colour. Real surfaces instead of heavy shadows. A type scale. A spaci
 | 19 | "the header looks flat" | Scroll shadows |
 | 20 | "it breaks with no wifi" | Offline banners |
 
+The 12 look rules, how it looks. Colour is last on purpose: fix the structure first, then change the palette.
+
+| # | Instead of | Say |
+|---|---|---|
+| 21 | "too many shadows" | Real surfaces |
+| 22 | "the text feels random" | Type scale |
+| 23 | "it feels cramped" | Spacing scale |
+| 24 | "boxes inside boxes" | Fewer boxes |
+| 25 | "everything is shouting" | One primary action |
+| 26 | "I don't know where to look" | Text hierarchy |
+| 27 | "the corners look off" | Concentric radii |
+| 28 | "it looks childish" | Icons, not emoji |
+| 29 | "it's all over the place" | Left alignment |
+| 30 | "it sounds like an ad" | Plain copy |
+| 31 | "which one is selected?" | Visible states |
+| 32 | "it looks AI-made" | One accent colour |
+
 [`GUIDE.md`](GUIDE.md) has each one in full: what to say, why it matters, and how to tell it is done.
 
-## Regenerate the screenshots
+## Regenerate the images
 
 ```bash
-./screenshots.sh
+node shots.mjs
 ```
 
-It needs Google Chrome on macOS.
+It needs Google Chrome on macOS and Node 22 or newer. It has no dependencies. [`examples/shots.js`](examples/shots.js) holds the scripted actions; it also freezes CSS transitions at their end state and stands in a clipboard that accepts writes, because headless Chrome refuses them.

@@ -20,20 +20,20 @@ Read the UI code. Do not edit anything yet. Print two tables.
 
 ## Step 2: The visual pass
 
-Fix every failing rule. Define the result as design tokens (CSS variables or the project's theme file) and use only those tokens afterwards.
+Fix every failing rule, in order. Colour comes last, so the structure is right before the palette changes. Define the result as design tokens (CSS variables or the project's theme file) and use only those tokens afterwards.
 
-1. **One accent.** A neutral palette plus exactly one accent colour, used for the primary action and the current selection and nothing else. Remove decorative gradients, glows, glass blur and coloured shadows. If the project has no brand colour, pick one confident accent that is not purple or indigo.
-2. **Real surfaces.** Page background and card background differ by a small step in lightness, not by a heavy shadow. Use a 1px border or one soft shadow to separate a surface, never both.
-3. **A type scale.** At most four font sizes and two weights. Large headings get tighter tracking (about -0.02em) and a line-height near 1.1; body text gets 1.5. Numbers that are compared use `tabular-nums`.
-4. **A spacing scale.** Every gap, padding and margin comes from one scale based on 4px (4, 8, 12, 16, 24, 32, 48). Related things sit closer together than unrelated things.
-5. **Fewer boxes.** Remove cards inside cards and borders around things that whitespace already groups. A section needs a heading and space, not a frame.
-6. **One primary action per view.** One filled button. Everything else is a quiet secondary or a text button. Destructive actions are not styled as primary.
-7. **Hierarchy by weight and colour, not size alone.** Three text colours: primary, secondary and tertiary. Body text contrast at least 4.5:1, including the secondary colour.
-8. **Consistent radii.** One radius scale (for example 6, 10, 16). Nested corners are concentric: inner radius equals outer radius minus the padding between them.
-9. **Icons, not emoji.** Replace emoji used as icons or decoration with one consistent icon set (inline SVG, same stroke width, same size). Remove emoji from headings and buttons.
-10. **Alignment.** Left-align text and controls on a shared edge. Do not centre body copy or form fields. Right-align numbers in columns.
-11. **Plain, specific copy.** Sentence case. Delete filler: welcome banners, "NEW" and "PRO" badges that mean nothing, exclamation marks, subtitles that repeat the heading. Labels say what the thing is.
-12. **Controls that look like their state.** Inputs, buttons, tabs and switches each have one consistent height and shape, and visibly different default, hover, disabled and selected states.
+1. **Real surfaces.** Page background and card background differ by a small step in lightness, not by a heavy shadow. Use a 1px border or one soft shadow to separate a surface, never both.
+2. **A type scale.** At most four font sizes and two weights. Large headings get tighter tracking (about -0.02em) and a line-height near 1.1; body text gets 1.5. Numbers that are compared use `tabular-nums`.
+3. **A spacing scale.** Every gap, padding and margin comes from one scale based on 4px (4, 8, 12, 16, 24, 32, 48). Related things sit closer together than unrelated things.
+4. **Fewer boxes.** Remove cards inside cards and borders around things that whitespace already groups. A section needs a heading and space, not a frame.
+5. **One primary action per view.** One filled button. Everything else is a quiet secondary or a text button. Destructive actions are not styled as primary.
+6. **Hierarchy by weight and colour, not size alone.** Three text colours: primary, secondary and tertiary. Body text contrast at least 4.5:1, including the secondary colour.
+7. **Consistent radii.** One radius scale (for example 6, 10, 16). Nested corners are concentric: inner radius equals outer radius minus the padding between them.
+8. **Icons, not emoji.** Replace emoji used as icons or decoration with one consistent icon set (inline SVG, same stroke width, same size). Remove emoji from headings and buttons.
+9. **Alignment.** Left-align text and controls on a shared edge. Do not centre body copy or form fields. Right-align numbers in columns.
+10. **Plain, specific copy.** Sentence case. Delete filler: welcome banners, "NEW" and "PRO" badges that mean nothing, exclamation marks, subtitles that repeat the heading. Labels say what the thing is.
+11. **Controls that look like their state.** Inputs, buttons, tabs and switches each have one consistent height and shape, and visibly different default, hover, disabled and selected states.
+12. **One accent.** A neutral palette plus exactly one accent colour, used for the primary action and the current selection and nothing else. Remove decorative gradients, glows, glass blur and coloured shadows. If the project has no brand colour, pick one confident accent that is not purple or indigo.
 
 ## Step 3: The detail pass
 

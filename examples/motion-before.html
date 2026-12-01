@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fieldnote</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    color: #1f2328;
+    background: #f7f6f2;
+  }
+  h1, h2, h3, p { margin: 0; }
+  button, input { font: inherit; }
+  button { cursor: pointer; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  section { padding: 56px 0; border-top: 1px solid #e4e2da; }
+  section > .wrap > h2 { font-size: 26px; margin-bottom: 20px; }
+  .btn {
+    background: #2f6f5e; color: #fff; border: 0; border-radius: 8px;
+    padding: 10px 16px; font-weight: 600;
+  }
+  .btn.secondary { background: #fff; color: #1f2328; border: 1px solid #d0cec5; }
+  .box { background: #fff; border: 1px solid #e4e2da; border-radius: 12px; }
+  .muted { color: #6b7076; }
+
+  /* Header */
+  header { background: #fff; border-bottom: 1px solid #e4e2da; position: sticky; top: 0; z-index: 20; }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; position: relative; }
+  .logo { font-weight: 700; font-size: 20px; }
+  .logo span { color: #2f6f5e; }
+  #menu-btn { background: none; border: 1px solid #d0cec5; border-radius: 8px; width: 40px; height: 40px; padding: 7px; }
+  #menu-btn svg { width: 24px; height: 24px; display: block; }
+  #menu-panel {
+    display: none; position: absolute; right: 24px; top: 60px; width: 220px;
+    background: #fff; border: 1px solid #e4e2da; border-radius: 12px; padding: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.08);
+  }
+  #menu-panel.open { display: block; }
+  #menu-panel a { display: block; padding: 10px 12px; color: #1f2328; text-decoration: none; border-radius: 8px; }
+
+  /* Hero */
+  .hero { border-top: 0; }
+  .hero .wrap { display: flex; gap: 48px; align-items: center; }
+  .hero-copy { flex: 1; }
+  .hero h1 { font-size: 44px; line-height: 1.15; margin-bottom: 16px; }
+  .hero p { font-size: 18px; margin-bottom: 24px; }
+  .hero-actions { display: flex; gap: 12px; }
+  #member-card {
+    width: 380px; height: 240px; border-radius: 18px; padding: 24px; color: #fff;
+    background: linear-gradient(135deg, #2f6f5e, #17443a);
+    display: flex; flex-direction: column; justify-content: space-between;
+    box-shadow: 0 12px 32px rgba(0,0,0,.15);
+  }
+  #member-card .mc-top { display: flex; justify-content: space-between; font-weight: 600; }
+  #member-card .mc-num { font-size: 22px; letter-spacing: 3px; }
+  #member-card .mc-name { font-size: 14px; opacity: .85; }
+  #save-badge {
+    position: fixed; top: 76px; right: 16px; z-index: 30;
+    background: #1f2328; color: #fff; padding: 8px 14px; border-radius: 8px; font-weight: 600;
+    transform: translateX(200%);
+    transition: transform 600ms linear;
+  }
+  #save-badge.show { transform: translateX(0); }
+
+  /* Inbox */
+  .inbox-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .inbox-head h2 { font-size: 26px; }
+  #inbox-loading { height: 80px; display: flex; align-items: center; justify-content: center; color: #6b7076; }
+  .inbox-row { display: flex; gap: 14px; align-items: center; padding: 16px 20px; border-bottom: 1px solid #eeece5; }
+  .inbox-row:last-child { border-bottom: 0; }
+  .inbox-avatar { width: 40px; height: 40px; border-radius: 50%; background: #d7e6e1; flex: none; }
+  .inbox-row strong { display: block; }
+  .inbox-row span { color: #6b7076; font-size: 14px; }
+
+  /* Trips */
+  #trip-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .trip-card { display: flex; gap: 14px; align-items: center; padding: 14px; text-align: left; background: #fff; border: 1px solid #e4e2da; border-radius: 12px; }
+  .trip-thumb { width: 64px; height: 64px; border-radius: 10px; flex: none; }
+  .trip-card strong { display: block; }
+  .trip-card span { color: #6b7076; font-size: 14px; }
+  #trip-detail { display: none; }
+  #trip-hero { height: 320px; border-radius: 16px; margin: 16px 0; }
+  #trip-detail h3 { font-size: 28px; margin-bottom: 8px; }
+
+  /* Pricing */
+  .price-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .price-card { padding: 24px; background: #fff; border: 2px solid #e4e2da; border-radius: 12px; cursor: pointer; }
+  .price-card.selected { border-color: #2f6f5e; background: #f1f7f5; }
+  .price-card h3 { font-size: 18px; }
+  .price-card .amount { font-size: 34px; font-weight: 700; margin: 8px 0; }
+  .price-card ul { margin: 12px 0 0; padding-left: 18px; color: #6b7076; }
+
+  /* Wizard */
+  #wizard { padding: 24px; max-width: 520px; }
+  #wizard-count { font-size: 14px; color: #6b7076; margin-bottom: 12px; }
+  .step { display: none; min-height: 150px; }
+  .step.active { display: block; }
+  .step h3 { margin-bottom: 12px; }
+  .field { display: block; margin-bottom: 12px; }
+  .field span { display: block; font-size: 14px; margin-bottom: 4px; }
+  .field input, .text-input { width: 100%; padding: 10px 12px; border: 1px solid #d0cec5; border-radius: 8px; background: #fff; }
+  .wiz-actions { display: flex; justify-content: space-between; margin-top: 12px; }
+
+  /* Login + Pay */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .two-col .box { padding: 24px; }
+  .two-col h2 { font-size: 22px; margin-bottom: 16px; }
+  #login-error { display: none; color: #b3261e; font-size: 13px; margin-bottom: 8px; }
+  #login-ok { display: none; color: #2f6f5e; font-size: 14px; margin-bottom: 8px; }
+  #pay-done { display: none; margin-top: 16px; padding: 16px; border-radius: 10px; background: #e8f3ef; color: #17443a; font-weight: 600; }
+  #pay-done .check { display: inline-block; width: 28px; height: 28px; line-height: 28px; text-align: center; border-radius: 50%; background: #2f6f5e; color: #fff; margin-right: 8px; }
+
+  /* Chat */
+  .chat { max-width: 560px; padding: 16px; }
+  #chat-log { height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px; margin-bottom: 12px; }
+  .msg { max-width: 80%; padding: 10px 14px; border-radius: 14px; }
+  .msg.user { align-self: flex-end; background: #2f6f5e; color: #fff; }
+  .msg.assistant { align-self: flex-start; background: #efede6; }
+  .chat-form { display: flex; gap: 8px; }
+  .chat-form input { flex: 1; }
+
+  /* Carousel */
+  #carousel { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 8px; }
+  .slide { flex: 0 0 80%; height: 260px; border-radius: 16px; padding: 24px; color: #fff; font-size: 24px; font-weight: 700; display: flex; align-items: flex-end; }
+  .car-controls { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+  #car-dots { display: flex; gap: 8px; }
+  #car-dots span { width: 8px; height: 8px; border-radius: 50%; background: #cfcdc4; }
+  #car-dots span.active { background: #2f6f5e; }
+
+  /* FAQ */
+  .faq { max-width: 720px; }
+  .faq-item { border-bottom: 1px solid #e4e2da; }
+  .faq-q { width: 100%; display: flex; justify-content: space-between; align-items: center; background: none; border: 0; padding: 18px 0; text-align: left; font-weight: 600; font-size: 17px; color: #1f2328; }
+  .faq-a { display: none; padding: 0 0 18px; color: #4a4f55; }
+
+  /* Work grid */
+  .filters { display: flex; gap: 8px; margin-bottom: 16px; }
+  .filters .btn.secondary.active { background: #1f2328; color: #fff; border-color: #1f2328; }
+  #work-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .work-tile { height: 150px; border-radius: 12px; padding: 14px; color: #fff; font-weight: 600; display: flex; flex-direction: column; justify-content: flex-end; }
+  .work-tile small { font-weight: 400; opacity: .85; }
+  .work-tile[data-kind="design"] { background: #b5654a; }
+  .work-tile[data-kind="code"] { background: #3d5a80; }
+
+  /* Features */
+  .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .feature-card { padding: 24px; background: #fff; border: 1px solid #e4e2da; border-radius: 12px; }
+  .feature-icon { width: 40px; height: 40px; border-radius: 10px; background: #d7e6e1; margin-bottom: 14px; }
+  .feature-card h3 { font-size: 18px; margin-bottom: 6px; }
+  .feature-card p { color: #6b7076; }
+
+  /* Article */
+  #article .wrap { max-width: 720px; }
+  #article h2 { font-size: 32px; line-height: 1.2; margin-bottom: 8px; }
+  #article .byline { color: #6b7076; margin-bottom: 28px; }
+  #article p.body { font-size: 18px; line-height: 1.7; margin-bottom: 22px; }
+
+  /* Toasts */
+  #toast-region { position: fixed; right: 24px; bottom: 24px; width: 300px; height: 0; z-index: 40; }
+  .toast { position: absolute; right: 0; bottom: 0; width: 300px; background: #1f2328; color: #fff; padding: 14px 16px; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+
+  footer { padding: 32px 0; border-top: 1px solid #e4e2da; color: #6b7076; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="logo">Field<span>note</span></div>
+    <button id="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="menu-panel">
+      <svg id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="#1f2328" stroke-width="2" stroke-linecap="round">
+        <line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/>
+      </svg>
+      <svg id="menu-icon-close" viewBox="0 0 24 24" fill="none" stroke="#1f2328" stroke-width="2" stroke-linecap="round" style="display:none">
+        <line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>
+      </svg>
+    </button>
+    <nav id="menu-panel">
+      <a href="#inbox">Inbox</a>
+      <a href="#trips">Trips</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#features">Features</a>
+      <a href="#article">Journal</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-copy">
+      <h1>Notes that keep up with where you are.</h1>
+      <p class="muted">Fieldnote is a quiet notebook for trips, projects and half-formed ideas. Write it down once, find it again when it matters.</p>
+      <div class="hero-actions">
+        <button id="save-btn" class="btn">Save</button>
+        <button id="toast-btn" class="btn secondary">Notify me</button>
+      </div>
+    </div>
+    <div id="member-card">
+      <div class="mc-top"><span>Fieldnote</span><span>Member</span></div>
+      <div class="mc-num">4127 0093 5521</div>
+      <div class="mc-name">Robin Okafor &middot; Since 2024</div>
+    </div>
+  </div>
+  <div id="save-badge">Saved</div>
+</section>
+
+<section id="inbox">
+  <div class="wrap">
+    <div class="inbox-head">
+      <h2>Inbox</h2>
+      <button id="inbox-reload" class="btn secondary">Reload</button>
+    </div>
+    <div class="box">
+      <div id="inbox-loading">Loading…</div>
+      <div id="inbox-list"></div>
+    </div>
+  </div>
+</section>
+
+<section id="trips">
+  <div class="wrap">
+    <h2>Trips</h2>
+    <div id="trip-list">
+      <button class="trip-card" id="trip-0"><div class="trip-thumb" style="background:#c9773f"></div><div><strong>Lisbon in March</strong><span>14 notes</span></div></button>
+      <button class="trip-card" id="trip-1"><div class="trip-thumb" style="background:#3d7a8c"></div><div><strong>Hokkaido by rail</strong><span>31 notes</span></div></button>
+      <button class="trip-card" id="trip-2"><div class="trip-thumb" style="background:#7a6aa8"></div><div><strong>Patagonia trek</strong><span>22 notes</span></div></button>
+    </div>
+    <div id="trip-detail">
+      <button id="trip-back" class="btn secondary">&larr; Back</button>
+      <div id="trip-hero"></div>
+      <h3 id="trip-title"></h3>
+      <p id="trip-desc" class="muted"></p>
+    </div>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="wrap">
+    <h2>Pricing</h2>
+    <div class="price-grid">
+      <div class="price-card" id="price-0" tabindex="0"><h3>Pocket</h3><div class="amount">$0</div><p class="muted">For trying things out.</p><ul><li>100 notes</li><li>1 device</li></ul></div>
+      <div class="price-card selected" id="price-1" tabindex="0"><h3>Field</h3><div class="amount">$49</div><p class="muted">Per year, for regular writers.</p><ul><li>Unlimited notes</li><li>All devices</li></ul></div>
+      <div class="price-card" id="price-2" tabindex="0"><h3>Studio</h3><div class="amount">$99</div><p class="muted">Per year, for small teams.</p><ul><li>Shared notebooks</li><li>Priority support</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Create your account</h2>
+    <div id="wizard" class="box">
+      <div id="wizard-count">Step 1 of 3</div>
+      <div class="step active" id="step-0">
+        <h3>Who are you?</h3>
+        <label class="field"><span>Name</span><input type="text" placeholder="Robin Okafor"></label>
+        <label class="field"><span>Email</span><input type="email" placeholder="robin@example.com"></label>
+      </div>
+      <div class="step" id="step-1">
+        <h3>Name your first notebook</h3>
+        <label class="field"><span>Notebook</span><input type="text" placeholder="Travel"></label>
+      </div>
+      <div class="step" id="step-2">
+        <h3>All set</h3>
+        <p class="muted">Your notebook is ready. You can start writing straight away.</p>
+      </div>
+      <div class="wiz-actions">
+        <button id="wiz-back" class="btn secondary" disabled>Back</button>
+        <button id="wiz-next" class="btn">Next</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap two-col">
+    <div class="box">
+      <h2>Log in</h2>
+      <form id="login-form">
+        <label class="field"><span>Email</span><input type="email" id="login-email" value="robin@example.com"></label>
+        <label class="field"><span>Password</span><input type="password" id="login-pass"></label>
+        <div id="login-error">Error</div>
+        <div id="login-ok">Signed in.</div>
+        <button type="submit" id="login-submit" class="btn">Log in</button>
+      </form>
+    </div>
+    <div class="box">
+      <h2>Upgrade to Field</h2>
+      <p class="muted" style="margin-bottom:16px">One payment covers a full year on every device.</p>
+      <button id="pay-btn" class="btn">Pay $49</button>
+      <div id="pay-done"><span class="check">&#10003;</span>Payment sent</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Ask Fieldnote</h2>
+    <div class="box chat">
+      <div id="chat-log">
+        <div class="msg assistant">Hi! Ask me anything about your notes.</div>
+      </div>
+      <div class="chat-form">
+        <input type="text" id="chat-input" class="text-input" placeholder="Type a question">
+        <button id="chat-send" class="btn">Send</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>From the notebook</h2>
+    <div id="carousel">
+      <div class="slide" style="background:#c9773f">Morning pages</div>
+      <div class="slide" style="background:#3d7a8c">Field sketches</div>
+      <div class="slide" style="background:#7a6aa8">Reading log</div>
+      <div class="slide" style="background:#2f6f5e">Packing lists</div>
+      <div class="slide" style="background:#8a5a5a">Recipes</div>
+    </div>
+    <div class="car-controls">
+      <button id="car-prev" class="btn secondary">Prev</button>
+      <div id="car-dots"><span class="active"></span><span></span><span></span><span></span><span></span></div>
+      <button id="car-next" class="btn secondary">Next</button>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Questions</h2>
+    <div class="faq">
+      <div class="faq-item">
+        <button class="faq-q" id="faq-q-0" aria-expanded="false"><span>Does Fieldnote work offline?</span><span>&#9662;</span></button>
+        <div class="faq-a" id="faq-a-0">Yes. Everything you write is stored on the device first and synced when a connection comes back. You can keep writing on a plane or a trail without thinking about it.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" id="faq-q-1" aria-expanded="false"><span>Can I export my notes?</span><span>&#9662;</span></button>
+        <div class="faq-a" id="faq-a-1">You can export any notebook as plain text or Markdown at any time, on every plan including the free one. Your notes are yours.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" id="faq-q-2" aria-expanded="false"><span>How does the team plan work?</span><span>&#9662;</span></button>
+        <div class="faq-a" id="faq-a-2">Studio lets up to ten people share notebooks. Each person keeps their private notes private, and shared notebooks show who wrote what.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Work</h2>
+    <div class="filters">
+      <button id="filter-all" class="btn secondary active">All</button>
+      <button id="filter-design" class="btn secondary">Design</button>
+      <button id="filter-code" class="btn secondary">Code</button>
+    </div>
+    <div id="work-grid">
+      <div class="work-tile" data-kind="design">Notebook covers<small>Design</small></div>
+      <div class="work-tile" data-kind="code">Sync engine<small>Code</small></div>
+      <div class="work-tile" data-kind="design">Icon set<small>Design</small></div>
+      <div class="work-tile" data-kind="code">Search index<small>Code</small></div>
+      <div class="work-tile" data-kind="code">Markdown export<small>Code</small></div>
+      <div class="work-tile" data-kind="design">Onboarding<small>Design</small></div>
+      <div class="work-tile" data-kind="design">Type system<small>Design</small></div>
+      <div class="work-tile" data-kind="code">Offline store<small>Code</small></div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <h2>Features</h2>
+    <div class="feature-grid">
+      <div class="feature-card"><div class="feature-icon"></div><h3>Quick capture</h3><p>Open the app and you are already typing. No folders to pick first.</p></div>
+      <div class="feature-card"><div class="feature-icon"></div><h3>Places</h3><p>Every note remembers where it was written, so trips assemble themselves.</p></div>
+      <div class="feature-card"><div class="feature-icon"></div><h3>Search</h3><p>Find a note by a word, a place, or roughly when you wrote it.</p></div>
+      <div class="feature-card"><div class="feature-icon"></div><h3>Offline first</h3><p>Write anywhere. Sync happens quietly when you are back in range.</p></div>
+      <div class="feature-card"><div class="feature-icon"></div><h3>Plain export</h3><p>Take everything with you as text or Markdown whenever you like.</p></div>
+      <div class="feature-card"><div class="feature-icon"></div><h3>Shared notebooks</h3><p>Plan a trip together and keep the rest of your notes to yourself.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="article">
+  <div class="wrap">
+    <h2>Why the best notes are the short ones</h2>
+    <div class="byline">From the Fieldnote journal &middot; 9 minute read</div>
+    <p class="body">Most people who keep notes for long enough arrive at the same uncomfortable discovery: the notes they took most carefully are the ones they never read again. The long meeting summaries, the colour-coded outlines, the pages copied nearly word for word from a book. They sit in the archive, complete and untouched.</p>
+    <p class="body">The notes that do get read again tend to be scrappy. A line written on a train. The name of a street and why it mattered. Three words about what a stranger said. They were written quickly, in the middle of something else, and they survive because they hold one idea and nothing more.</p>
+    <p class="body">There is a reason for this, and it has little to do with discipline. A long note is a record of what happened. A short note is a record of what you noticed. The first can be reconstructed from other sources. The second exists nowhere except in the few seconds you spent writing it down.</p>
+    <p class="body">Naturalists understood this long before software did. A field notebook is not a diary and not a report. It is a list of observations, each one dated and placed, each one small enough to be written standing up. The value comes later, when hundreds of small entries start to show a pattern no single entry contained.</p>
+    <p class="body">Writing short is harder than it sounds. The instinct, when something seems important, is to capture all of it. But the act of choosing one sentence forces a decision about what actually mattered, and that decision is most of the thinking. A note that took ten seconds to write may represent a minute of real judgment.</p>
+    <p class="body">It also changes how often you write. If a note is expected to be thorough, you wait for a good moment to write it, and good moments are rare. If a note can be a single line, any moment will do. People who write short notes simply end up with more of them, and quantity turns out to matter a great deal.</p>
+    <p class="body">Consider what happens on a trip. On the first day everything is new and you could write pages. By the fourth day you have stopped noticing the things that astonished you on arrival. A handful of short notes from that first afternoon will bring back more than any photograph, because they record what surprised you rather than what was in front of the lens.</p>
+    <p class="body">The same is true of work. The useful note from a long project is rarely the specification. It is the line that says why one option was abandoned, written on the day it was abandoned, by the person who was annoyed enough to remember the reason. Six months later that line saves a week.</p>
+    <p class="body">None of this means structure is worthless. Dates matter. Places matter. Being able to find a note again matters more than anything. But structure should be something the tool adds quietly after the fact, not a form you have to fill in before you are allowed to write the thought down.</p>
+    <p class="body">This is where most note-taking systems go wrong. They ask you to decide where a note belongs before you have written it. Which notebook, which tag, which project. Each question is small, but together they are enough friction that the thought evaporates while you are still choosing a folder.</p>
+    <p class="body">A better rule is to write first and sort never, or at least sort later. Let the note land in one place, stamped with when and where, and trust that search and time will do the organising. In practice you look for notes by remembering roughly when you wrote them far more often than by remembering how you filed them.</p>
+    <p class="body">Rereading is the other half of the habit, and it is the half most people skip. A short note takes two seconds to reread, which means you can go through a month of them over a coffee. That review is where connections appear: the same worry showing up three weeks running, the idea you had twice without realising.</p>
+    <p class="body">Long notes resist this kind of review. Nobody rereads forty pages of meeting minutes on a Sunday morning. The archive grows, the cost of looking back grows with it, and eventually the notebook becomes a place where things are put rather than a place where things are found.</p>
+    <p class="body">So the advice is simple, if not easy. Write less per note and more notes. Write them when the thing happens, not when you have time. Let each one hold a single observation. Then, every so often, read back through them slowly and see what you have been paying attention to without knowing it.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">&copy; 2026 Fieldnote. Made for people who write things down.</div>
+</footer>
+
+<div id="toast-region" aria-live="polite"></div>
+
+<script>
+  function $(id) { return document.getElementById(id); }
+
+  // Menu
+  var menuOpen = false;
+  $('menu-btn').addEventListener('click', function () {
+    menuOpen = !menuOpen;
+    $('menu-panel').className = menuOpen ? 'open' : '';
+    $('menu-icon-open').style.display = menuOpen ? 'none' : 'block';
+    $('menu-icon-close').style.display = menuOpen ? 'block' : 'none';
+    $('menu-btn').setAttribute('aria-expanded', menuOpen ? 'true' : 'false');
+  });
+
+  // Save badge
+  var saveTimer = null;
+  $('save-btn').addEventListener('click', function () {
+    $('save-badge').classList.add('show');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () { $('save-badge').classList.remove('show'); }, 2500);
+  });
+
+  // Toasts
+  var toastCount = 0;
+  $('toast-btn').addEventListener('click', function () {
+    toastCount++;
+    var toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.textContent = 'Notification ' + toastCount + ': we will let you know.';
+    $('toast-region').appendChild(toast);
+    setTimeout(function () { toast.remove(); }, 4000);
+  });
+
+  // Inbox
+  var inboxData = [
+    { from: 'Mara Lindqvist', text: 'Shared the Lisbon notebook with you' },
+    { from: 'Fieldnote', text: 'Your weekly review is ready' },
+    { from: 'Tomas Reyes', text: 'Commented on "Packing list"' },
+    { from: 'Aiko Tanaka', text: 'Invited you to Hokkaido by rail' }
+  ];
+  var inboxTimer = null;
+  function loadInbox() {
+    clearTimeout(inboxTimer);
+    $('inbox-list').innerHTML = '';
+    $('inbox-loading').style.display = 'flex';
+    inboxTimer = setTimeout(function () {
+      $('inbox-loading').style.display = 'none';
+      var html = '';
+      for (var i = 0; i < inboxData.length; i++) {
+        html += '<div class="inbox-row"><div class="inbox-avatar"></div><div><strong>' +
+          inboxData[i].from + '</strong><span>' + inboxData[i].text + '</span></div></div>';
+      }
+      $('inbox-list').innerHTML = html;
+    }, 1200);
+  }
+  $('inbox-reload').addEventListener('click', loadInbox);
+  loadInbox();
+
+  // Trips
+  var trips = [
+    { title: 'Lisbon in March', color: '#c9773f', desc: 'Fourteen notes from a week of hills, tiles and very strong coffee.' },
+    { title: 'Hokkaido by rail', color: '#3d7a8c', desc: 'Thirty-one notes written between stations, mostly about snow and soup.' },
+    { title: 'Patagonia trek', color: '#7a6aa8', desc: 'Twenty-two notes from nine days of wind, with a few about the quiet.' }
+  ];
+  function openTrip(i) {
+    $('trip-hero').style.background = trips[i].color;
+    $('trip-title').textContent = trips[i].title;
+    $('trip-desc').textContent = trips[i].desc;
+    $('trip-list').style.display = 'none';
+    $('trip-detail').style.display = 'block';
+  }
+  [0, 1, 2].forEach(function (i) {
+    $('trip-' + i).addEventListener('click', function () { openTrip(i); });
+  });
+  $('trip-back').addEventListener('click', function () {
+    $('trip-detail').style.display = 'none';
+    $('trip-list').style.display = 'grid';
+  });
+
+  // Pricing
+  var priceCards = document.querySelectorAll('.price-card');
+  priceCards.forEach(function (card) {
+    card.addEventListener('click', function () {
+      priceCards.forEach(function (c) { c.classList.remove('selected'); });
+      card.classList.add('selected');
+    });
+  });
+
+  // Wizard
+  var step = 0;
+  function showStep() {
+    for (var i = 0; i < 3; i++) {
+      $('step-' + i).style.display = i === step ? 'block' : 'none';
+    }
+    $('wizard-count').textContent = 'Step ' + (step + 1) + ' of 3';
+    $('wiz-back').disabled = step === 0;
+    $('wiz-next').disabled = step === 2;
+  }
+  $('wiz-next').addEventListener('click', function () { if (step < 2) { step++; showStep(); } });
+  $('wiz-back').addEventListener('click', function () { if (step > 0) { step--; showStep(); } });
+  showStep();
+
+  // Login
+  $('login-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var ok = $('login-pass').value === 'fieldnote';
+    $('login-error').style.display = ok ? 'none' : 'block';
+    $('login-ok').style.display = ok ? 'block' : 'none';
+  });
+
+  // Pay
+  $('pay-btn').addEventListener('click', function () {
+    $('pay-btn').disabled = true;
+    setTimeout(function () {
+      $('pay-done').style.display = 'block';
+      $('pay-btn').disabled = false;
+    }, 900);
+  });
+
+  // Chat
+  var replies = [
+    'You wrote fourteen notes in Lisbon, mostly in the mornings. The most common words were tiles, hills and coffee. Would you like me to gather them into a single summary page?',
+    'Your last note about packing was written on the train to Sapporo. It lists gloves, a spare battery and instant soup. I can pin it to the top of the notebook if useful.',
+    'I found three notes that mention that. Two are from the Patagonia trek and one is from last week. The earliest one has the most detail, so start there.'
+  ];
+  var replyIndex = 0;
+  function addMsg(kind, text) {
+    var el = document.createElement('div');
+    el.className = 'msg ' + kind;
+    el.textContent = text;
+    $('chat-log').appendChild(el);
+    $('chat-log').scrollTop = $('chat-log').scrollHeight;
+  }
+  function sendChat() {
+    var text = $('chat-input').value.trim();
+    if (!text) return;
+    addMsg('user', text);
+    $('chat-input').value = '';
+    var reply = replies[replyIndex % replies.length];
+    replyIndex++;
+    setTimeout(function () { addMsg('assistant', reply); }, 1500);
+  }
+  $('chat-send').addEventListener('click', sendChat);
+  $('chat-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') sendChat(); });
+
+  // Carousel
+  $('car-next').addEventListener('click', function () { $('carousel').scrollLeft = $('carousel').scrollLeft + 300; });
+  $('car-prev').addEventListener('click', function () { $('carousel').scrollLeft = $('carousel').scrollLeft - 300; });
+
+  // FAQ
+  [0, 1, 2].forEach(function (i) {
+    $('faq-q-' + i).addEventListener('click', function () {
+      var panel = $('faq-a-' + i);
+      var open = panel.style.display === 'block';
+      panel.style.display = open ? 'none' : 'block';
+      $('faq-q-' + i).setAttribute('aria-expanded', open ? 'false' : 'true');
+    });
+  });
+
+  // Work filter
+  function filterWork(kind) {
+    document.querySelectorAll('.work-tile').forEach(function (tile) {
+      tile.style.display = (kind === 'all' || tile.getAttribute('data-kind') === kind) ? 'flex' : 'none';
+    });
+    ['all', 'design', 'code'].forEach(function (k) {
+      $('filter-' + k).classList.toggle('active', k === kind);
+    });
+  }
+  $('filter-all').addEventListener('click', function () { filterWork('all'); });
+  $('filter-design').addEventListener('click', function () { filterWork('design'); });
+  $('filter-code').addEventListener('click', function () { filterWork('code'); });
+</script>
+</body>
+</html>

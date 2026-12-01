@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fieldnote</title>
+<style>
+  /* Motion tokens: every transition and animation uses one of these four curves. */
+  :root {
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);       /* entering, responding */
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);   /* moving from place to place */
+    --ease-in: cubic-bezier(0.55, 0, 1, 0.45);       /* leaving */
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* arrivals that land with a little overshoot */
+  }
+  * { box-sizing: border-box; }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    color: #1f2328;
+    background: #f7f6f2;
+  }
+  h1, h2, h3, p { margin: 0; }
+  button, input { font: inherit; }
+  button { cursor: pointer; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  section { padding: 56px 0; border-top: 1px solid #e4e2da; }
+  section > .wrap > h2 { font-size: 26px; margin-bottom: 20px; }
+  .btn {
+    background: #2f6f5e; color: #fff; border: 0; border-radius: 8px;
+    padding: 10px 16px; font-weight: 600;
+  }
+  .btn.secondary { background: #fff; color: #1f2328; border: 1px solid #d0cec5; }
+  .box { background: #fff; border: 1px solid #e4e2da; border-radius: 12px; }
+  .muted { color: #6b7076; }
+
+  /* Header */
+  header { background: #fff; border-bottom: 1px solid #e4e2da; position: sticky; top: 0; z-index: 20; }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; position: relative; }
+  .logo { font-weight: 700; font-size: 20px; }
+  .logo span { color: #2f6f5e; }
+  #menu-btn { background: none; border: 1px solid #d0cec5; border-radius: 8px; width: 40px; height: 40px; padding: 7px; }
+  #menu-btn svg { width: 24px; height: 24px; display: block; }
+  /* Morphing icon: the same three strokes turn into the cross. */
+  #menu-icon-open line { transform-origin: 12px 12px; transition: transform 220ms var(--ease-in-out), opacity 220ms var(--ease-in-out); }
+  #menu-btn[aria-expanded="true"] #menu-icon-open line:nth-child(1) { transform: rotate(45deg) translateY(5px); }
+  #menu-btn[aria-expanded="true"] #menu-icon-open line:nth-child(2) { opacity: 0; }
+  #menu-btn[aria-expanded="true"] #menu-icon-open line:nth-child(3) { transform: rotate(-45deg) translateY(-5px); }
+  #menu-panel {
+    display: none; position: absolute; right: 24px; top: 60px; width: 220px;
+    background: #fff; border: 1px solid #e4e2da; border-radius: 12px; padding: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.08);
+  }
+  #menu-panel.open { display: block; }
+  #menu-panel a { display: block; padding: 10px 12px; color: #1f2328; text-decoration: none; border-radius: 8px; }
+
+  /* Hero */
+  .hero { border-top: 0; }
+  .hero .wrap { display: flex; gap: 48px; align-items: center; }
+  .hero-copy { flex: 1; }
+  .hero h1 { font-size: 44px; line-height: 1.15; margin-bottom: 16px; }
+  .hero p { font-size: 18px; margin-bottom: 24px; }
+  .hero-actions { display: flex; gap: 12px; }
+  #member-card {
+    width: 380px; height: 240px; border-radius: 18px; padding: 24px; color: #fff;
+    background: linear-gradient(135deg, #2f6f5e, #17443a);
+    display: flex; flex-direction: column; justify-content: space-between;
+    box-shadow: 0 12px 32px rgba(0,0,0,.15);
+  }
+  /* 3D tilt: the wrapper carries the perspective, the script writes the rotation. */
+  .tilt-wrap { flex: none; perspective: 1000px; }
+  @media (hover: hover) {
+    #member-card { transition: transform 400ms var(--ease-out); }
+    #member-card.tilting { transition-duration: 120ms; }
+  }
+  #member-card .mc-top { display: flex; justify-content: space-between; font-weight: 600; }
+  #member-card .mc-num { font-size: 22px; letter-spacing: 3px; }
+  #member-card .mc-name { font-size: 14px; opacity: .85; }
+  #save-badge {
+    position: fixed; top: 76px; right: 16px; z-index: 30;
+    background: #1f2328; color: #fff; padding: 8px 14px; border-radius: 8px; font-weight: 600;
+    transform: translateX(200%); opacity: 0; pointer-events: none;
+    transition: transform 180ms var(--ease-in), opacity 180ms var(--ease-in);
+  }
+  #save-badge.show { transform: translateX(0); opacity: 1; transition: transform 250ms var(--ease-out), opacity 250ms var(--ease-out); }
+
+  /* Inbox */
+  .inbox-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .inbox-head h2 { font-size: 26px; }
+  /* Skeleton and list share one grid cell, so the box never changes height. */
+  #inbox .box { display: grid; grid-template-columns: minmax(0, 1fr); }
+  #inbox-loading, #inbox-list { grid-area: 1 / 1; }
+  #inbox-loading { position: relative; overflow: hidden; opacity: 0; visibility: hidden; transition: opacity 180ms var(--ease-in), visibility 0s var(--ease-in) 180ms; }
+  #inbox-loading.is-visible { opacity: 1; visibility: visible; transition: opacity 180ms var(--ease-out); }
+  #inbox-loading::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.75), rgba(255,255,255,0));
+    transform: translateX(-100%);
+  }
+  #inbox-loading.is-visible::after { animation: skeleton-shimmer 1.5s linear infinite; }
+  @keyframes skeleton-shimmer { to { transform: translateX(100%); } }
+  #inbox-list { opacity: 0; transition: opacity 180ms var(--ease-out); }
+  #inbox-list.is-ready { opacity: 1; }
+  .skel-text { position: relative; color: transparent; width: var(--w); max-width: 100%; }
+  .inbox-row span.skel-text { display: inline-block; }
+  .skel-text::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 12px; margin-top: -6px; border-radius: 6px; background: #e6e4dc; }
+  .inbox-row { display: flex; gap: 14px; align-items: center; padding: 16px 20px; border-bottom: 1px solid #eeece5; }
+  .inbox-row:last-child { border-bottom: 0; }
+  .inbox-avatar { width: 40px; height: 40px; border-radius: 50%; background: #d7e6e1; flex: none; }
+  .inbox-row strong { display: block; }
+  .inbox-row span { color: #6b7076; font-size: 14px; }
+
+  /* Trips */
+  #trip-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .trip-card { display: flex; gap: 14px; align-items: center; padding: 14px; text-align: left; background: #fff; border: 1px solid #e4e2da; border-radius: 12px; }
+  .trip-thumb { width: 64px; height: 64px; border-radius: 10px; flex: none; }
+  .trip-card strong { display: block; }
+  .trip-card span { color: #6b7076; font-size: 14px; }
+  #trip-detail { display: none; }
+  /* Shared element: the thumbnail and the hero carry the same view-transition-name in turn. */
+  ::view-transition-group(trip-media) { animation-duration: 300ms; animation-timing-function: var(--ease-in-out); }
+  ::view-transition-old(trip-media), ::view-transition-new(trip-media) { height: 100%; animation-duration: 300ms; animation-timing-function: var(--ease-in-out); }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 300ms; animation-timing-function: var(--ease-in-out); }
+
+  /* Hover lift: clickable cards only. The bigger shadow lives on a pseudo-element and fades in. */
+  .trip-card, .price-card { position: relative; transition: transform 180ms var(--ease-out); }
+  .trip-card::after, .price-card::after {
+    content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+    box-shadow: 0 12px 28px rgba(0,0,0,.14); opacity: 0; transition: opacity 180ms var(--ease-out);
+  }
+  .price-card::after { inset: -2px; }
+  @media (hover: hover) {
+    .trip-card:hover, .price-card:hover { transform: translateY(-3px); }
+    .trip-card:hover::after, .price-card:hover::after { opacity: 1; }
+  }
+  .trip-card:focus-visible, .price-card:focus-visible { transform: translateY(-3px); }
+  .trip-card:focus-visible::after, .price-card:focus-visible::after { opacity: 1; }
+  #trip-hero { height: 320px; border-radius: 16px; margin: 16px 0; }
+  #trip-detail h3 { font-size: 28px; margin-bottom: 8px; }
+
+  /* Pricing */
+  .price-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .price-card { padding: 24px; background: #fff; border: 2px solid #e4e2da; border-radius: 12px; cursor: pointer; }
+  .price-card.selected { border-color: #2f6f5e; background: #f1f7f5; }
+  .price-card h3 { font-size: 18px; }
+  .price-card .amount { font-size: 34px; font-weight: 700; margin: 8px 0; }
+  .price-card ul { margin: 12px 0 0; padding-left: 18px; color: #6b7076; }
+
+  /* Wizard */
+  /* All three steps share one grid cell: the box stays as tall as the tallest step, and the count and buttons stay still. */
+  #wizard { padding: 24px; max-width: 520px; display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; }
+  #wizard-count { grid-row: 1; }
+  .wiz-actions { grid-row: 3; }
+  #wizard-count { font-size: 14px; color: #6b7076; margin-bottom: 12px; }
+  .step { grid-row: 2; grid-column: 1; min-height: 150px; visibility: hidden; opacity: 0; }
+  .step.active { visibility: visible; opacity: 1; }
+  .step.leaving { visibility: visible; }
+  .step h3 { margin-bottom: 12px; }
+  .field { display: block; margin-bottom: 12px; }
+  .field span { display: block; font-size: 14px; margin-bottom: 4px; }
+  .field input, .text-input { width: 100%; padding: 10px 12px; border: 1px solid #d0cec5; border-radius: 8px; background: #fff; }
+  .wiz-actions { display: flex; justify-content: space-between; margin-top: 12px; }
+
+  /* Login + Pay */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .two-col .box { padding: 24px; }
+  .two-col h2 { font-size: 22px; margin-bottom: 16px; }
+  .field input.field-error { border-color: #b3261e; }
+  #login-error { display: none; color: #b3261e; font-size: 13px; margin-bottom: 8px; }
+  #login-ok { display: none; color: #2f6f5e; font-size: 14px; margin-bottom: 8px; }
+  #pay-done { display: none; margin-top: 16px; padding: 16px; border-radius: 10px; background: #e8f3ef; color: #17443a; font-weight: 600; }
+  #pay-done .check { display: inline-block; width: 28px; height: 28px; vertical-align: middle; margin-right: 8px; }
+  /* Drawn checkmark: circle strokes on, then the tick, then one pulse, then the text. */
+  #pay-done .check svg { display: block; width: 28px; height: 28px; }
+  #pay-done .check circle, #pay-done .check path { fill: none; stroke: #2f6f5e; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+  #pay-done .pay-text { opacity: 0; }
+  #pay-done.show .check circle { animation: check-draw 300ms var(--ease-out) forwards; }
+  #pay-done.show .check path { animation: check-draw 250ms var(--ease-out) 300ms forwards; }
+  #pay-done.show .check svg { animation: check-pulse 200ms var(--ease-in-out) 550ms; }
+  #pay-done.show .pay-text { animation: check-text 200ms var(--ease-out) 550ms forwards; }
+  @keyframes check-draw { from { stroke-dashoffset: 1; opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
+  @keyframes check-pulse { 50% { transform: scale(1.15); } }
+  @keyframes check-text { to { opacity: 1; } }
+
+  /* Chat */
+  .chat { max-width: 560px; padding: 16px; }
+  #chat-log { height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px; margin-bottom: 12px; }
+  .msg { max-width: 80%; padding: 10px 14px; border-radius: 14px; }
+  .msg.user { align-self: flex-end; background: #2f6f5e; color: #fff; }
+  .msg.assistant { align-self: flex-start; background: #efede6; }
+  .chat-form { display: flex; gap: 8px; }
+  .chat-form input { flex: 1; min-width: 0; }
+  /* Typing indicator: same height as a one-line bubble, so the reply replaces it without a jump. */
+  .msg.typing { display: flex; align-items: center; gap: 5px; height: 44px; }
+  .typing-dot { width: 7px; height: 7px; border-radius: 50%; background: #7d8288; animation: typing-bounce 600ms var(--ease-in-out) infinite; }
+  .typing-dot:nth-child(2) { animation-delay: 150ms; }
+  .typing-dot:nth-child(3) { animation-delay: 300ms; }
+  @keyframes typing-bounce { 0%, 100% { transform: translateY(2px); opacity: .45; } 50% { transform: translateY(-3px); opacity: 1; } }
+
+  /* Carousel */
+  #carousel { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x mandatory; scroll-padding: 0; scroll-behavior: smooth; }
+  .slide { scroll-snap-align: start; flex: 0 0 80%; height: 260px; border-radius: 16px; padding: 24px; color: #fff; font-size: 24px; font-weight: 700; display: flex; align-items: flex-end; }
+  .car-controls { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+  #car-dots { display: flex; gap: 8px; }
+  #car-dots span { width: 8px; height: 8px; border-radius: 50%; background: #cfcdc4; }
+  #car-dots span.active { background: #2f6f5e; }
+
+  /* FAQ */
+  .faq { max-width: 720px; }
+  .faq-item { border-bottom: 1px solid #e4e2da; }
+  .faq-q { width: 100%; display: flex; justify-content: space-between; align-items: center; background: none; border: 0; padding: 18px 0; text-align: left; font-weight: 600; font-size: 17px; color: #1f2328; }
+  .faq-chevron { display: inline-block; transition: transform 250ms var(--ease-out); }
+  .faq-q[aria-expanded="true"] .faq-chevron { transform: rotate(180deg); }
+  /* Accordion: grid rows 0fr to 1fr, so no pixel height is hard-coded. */
+  .faq-a { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 250ms var(--ease-out); color: #4a4f55; }
+  .faq-a.open { grid-template-rows: 1fr; }
+  .faq-a-inner { overflow: hidden; min-height: 0; visibility: hidden; transition: visibility 0s var(--ease-out) 250ms; }
+  .faq-a.open .faq-a-inner { visibility: visible; transition-delay: 0s; }
+  .faq-a-text { padding: 0 0 18px; opacity: 0; transition: opacity 150ms var(--ease-in); }
+  .faq-a.open .faq-a-text { opacity: 1; transition: opacity 200ms var(--ease-out) 60ms; }
+
+  /* Work grid */
+  .filters { display: flex; gap: 8px; margin-bottom: 16px; }
+  .filters .btn.secondary.active { background: #1f2328; color: #fff; border-color: #1f2328; }
+  #work-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; position: relative; }
+  .work-tile { height: 150px; border-radius: 12px; padding: 14px; color: #fff; font-weight: 600; display: flex; flex-direction: column; justify-content: flex-end; }
+  .work-tile small { font-weight: 400; opacity: .85; }
+  .work-tile[data-kind="design"] { background: #b5654a; }
+  .work-tile[data-kind="code"] { background: #3d5a80; }
+
+  /* Features */
+  .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .feature-card { padding: 24px; background: #fff; border: 1px solid #e4e2da; border-radius: 12px; }
+  .feature-icon { width: 40px; height: 40px; border-radius: 10px; background: #d7e6e1; margin-bottom: 14px; }
+  .feature-card h3 { font-size: 18px; margin-bottom: 6px; }
+  .feature-card p { color: #6b7076; }
+
+  /* Article */
+  #article .wrap { max-width: 720px; }
+  #article h2 { font-size: 32px; line-height: 1.2; margin-bottom: 8px; }
+  #article .byline { color: #6b7076; margin-bottom: 28px; }
+  #article p.body { font-size: 18px; line-height: 1.7; margin-bottom: 22px; }
+
+  /* Toasts */
+  #toast-region { position: fixed; right: 24px; bottom: 24px; width: 300px; height: 0; z-index: 40; }
+  .toast {
+    position: absolute; right: 0; bottom: 0; width: 300px; background: #1f2328; color: #fff; padding: 14px 16px; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.2);
+    transform-origin: center top;
+    transition: transform 280ms var(--ease-in-out), opacity 280ms var(--ease-out);
+  }
+  .toast.entering { transition-timing-function: var(--ease-spring), var(--ease-out); }
+  .toast.leaving { pointer-events: none; transition: transform 150ms var(--ease-in), opacity 150ms var(--ease-in); }
+  .toast::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 12px; } /* keeps hover alive across the gaps of the expanded list */
+  .toast:focus-visible { outline: 2px solid #7fc4b0; outline-offset: 2px; }
+
+  footer { padding: 32px 0; border-top: 1px solid #e4e2da; color: #6b7076; font-size: 14px; }
+
+  /* Scroll progress through the article */
+  #read-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 50; pointer-events: none; }
+  #read-progress-bar { height: 100%; background: #2f6f5e; transform: scaleX(0); transform-origin: left center; }
+
+  /* Scroll reveals: this class is only ever added by the script, so text is readable without it. */
+  .reveal-pending { opacity: 0; }
+
+  /* Reduced motion: one global rule, then the specific overrides. State changes stay, travel goes. */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      transition-delay: 0s !important;
+      scroll-behavior: auto !important;
+    }
+    /* Loops stop. */
+    #inbox-loading::after { animation: none !important; display: none; }
+    .typing-dot { animation: none !important; opacity: .7; }
+    /* Lifts and tilt: no travel, the shadow still changes. */
+    .trip-card, .price-card, #member-card { transform: none !important; }
+    /* Slides become a short fade. */
+    #save-badge { transform: none !important; transition: opacity 150ms var(--ease-out) !important; }
+    .toast { transition: opacity 150ms var(--ease-out) !important; }
+    #inbox-loading, #inbox-list { transition: opacity 150ms var(--ease-out) !important; }
+    /* Drawn checkmark: shown complete at once. */
+    #pay-done .check circle, #pay-done .check path { animation: none !important; stroke-dashoffset: 0; opacity: 1; }
+    #pay-done .check svg { animation: none !important; }
+    #pay-done .pay-text { animation: none !important; opacity: 1; }
+    /* Shared element: cut. */
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="read-progress" aria-hidden="true"><div id="read-progress-bar"></div></div>
+
+<header>
+  <div class="wrap">
+    <div class="logo">Field<span>note</span></div>
+    <button id="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="menu-panel">
+      <svg id="menu-icon-open" viewBox="0 0 24 24" fill="none" stroke="#1f2328" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/>
+      </svg>
+    </button>
+    <nav id="menu-panel">
+      <a href="#inbox">Inbox</a>
+      <a href="#trips">Trips</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#features">Features</a>
+      <a href="#article">Journal</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-copy">
+      <h1>Notes that keep up with where you are.</h1>
+      <p class="muted">Fieldnote is a quiet notebook for trips, projects and half-formed ideas. Write it down once, find it again when it matters.</p>
+      <div class="hero-actions">
+        <button id="save-btn" class="btn">Save</button>
+        <button id="toast-btn" class="btn secondary">Notify me</button>
+      </div>
+    </div>
+    <div class="tilt-wrap">
+      <div id="member-card">
+        <div class="mc-top"><span>Fieldnote</span><span>Member</span></div>
+        <div class="mc-num">4127 0093 5521</div>
+        <div class="mc-name">Robin Okafor &middot; Since 2024</div>
+      </div>
+    </div>
+  </div>
+  <div id="save-badge" role="status">Saved</div>
+</section>
+
+<section id="inbox">
+  <div class="wrap">
+    <div class="inbox-head">
+      <h2>Inbox</h2>
+      <button id="inbox-reload" class="btn secondary">Reload</button>
+    </div>
+    <div class="box">
+      <div id="inbox-loading" role="status">
+        <span class="sr-only">Loading…</span>
+        <div class="inbox-row" aria-hidden="true"><div class="inbox-avatar"></div><div><strong class="skel-text" style="--w:120px">&nbsp;</strong><span class="skel-text" style="--w:240px">&nbsp;</span></div></div>
+        <div class="inbox-row" aria-hidden="true"><div class="inbox-avatar"></div><div><strong class="skel-text" style="--w:80px">&nbsp;</strong><span class="skel-text" style="--w:200px">&nbsp;</span></div></div>
+        <div class="inbox-row" aria-hidden="true"><div class="inbox-avatar"></div><div><strong class="skel-text" style="--w:110px">&nbsp;</strong><span class="skel-text" style="--w:190px">&nbsp;</span></div></div>
+        <div class="inbox-row" aria-hidden="true"><div class="inbox-avatar"></div><div><strong class="skel-text" style="--w:100px">&nbsp;</strong><span class="skel-text" style="--w:220px">&nbsp;</span></div></div>
+      </div>
+      <div id="inbox-list"></div>
+    </div>
+  </div>
+</section>
+
+<section id="trips">
+  <div class="wrap">
+    <h2>Trips</h2>
+    <div id="trip-list">
+      <button class="trip-card" id="trip-0"><div class="trip-thumb" style="background:#c9773f"></div><div><strong>Lisbon in March</strong><span>14 notes</span></div></button>
+      <button class="trip-card" id="trip-1"><div class="trip-thumb" style="background:#3d7a8c"></div><div><strong>Hokkaido by rail</strong><span>31 notes</span></div></button>
+      <button class="trip-card" id="trip-2"><div class="trip-thumb" style="background:#7a6aa8"></div><div><strong>Patagonia trek</strong><span>22 notes</span></div></button>
+    </div>
+    <div id="trip-detail">
+      <button id="trip-back" class="btn secondary">&larr; Back</button>
+      <div id="trip-hero"></div>
+      <h3 id="trip-title"></h3>
+      <p id="trip-desc" class="muted"></p>
+    </div>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="wrap">
+    <h2>Pricing</h2>
+    <div class="price-grid">
+      <div class="price-card" id="price-0" tabindex="0"><h3>Pocket</h3><div class="amount">$0</div><p class="muted">For trying things out.</p><ul><li>100 notes</li><li>1 device</li></ul></div>
+      <div class="price-card selected" id="price-1" tabindex="0"><h3>Field</h3><div class="amount">$49</div><p class="muted">Per year, for regular writers.</p><ul><li>Unlimited notes</li><li>All devices</li></ul></div>
+      <div class="price-card" id="price-2" tabindex="0"><h3>Studio</h3><div class="amount">$99</div><p class="muted">Per year, for small teams.</p><ul><li>Shared notebooks</li><li>Priority support</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Create your account</h2>
+    <div id="wizard" class="box">
+      <div id="wizard-count" aria-live="polite">Step 1 of 3</div>
+      <div class="step active" id="step-0">
+        <h3>Who are you?</h3>
+        <label class="field"><span>Name</span><input type="text" placeholder="Robin Okafor"></label>
+        <label class="field"><span>Email</span><input type="email" placeholder="robin@example.com"></label>
+      </div>
+      <div class="step" id="step-1">
+        <h3>Name your first notebook</h3>
+        <label class="field"><span>Notebook</span><input type="text" placeholder="Travel"></label>
+      </div>
+      <div class="step" id="step-2">
+        <h3>All set</h3>
+        <p class="muted">Your notebook is ready. You can start writing straight away.</p>
+      </div>
+      <div class="wiz-actions">
+        <button id="wiz-back" class="btn secondary" disabled>Back</button>
+        <button id="wiz-next" class="btn">Next</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap two-col">
+    <div class="box">
+      <h2>Log in</h2>
+      <form id="login-form">
+        <label class="field"><span>Email</span><input type="email" id="login-email" value="robin@example.com"></label>
+        <label class="field"><span>Password</span><input type="password" id="login-pass"></label>
+        <div id="login-error">Error</div>
+        <div id="login-ok" role="status">Signed in.</div>
+        <button type="submit" id="login-submit" class="btn">Log in</button>
+      </form>
+    </div>
+    <div class="box">
+      <h2>Upgrade to Field</h2>
+      <p class="muted" style="margin-bottom:16px">One payment covers a full year on every device.</p>
+      <button id="pay-btn" class="btn">Pay $49</button>
+      <div id="pay-done" role="status"><span class="check"><svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" pathLength="1" transform="rotate(-90 14 14)"/><path d="M8.5 14.5l3.8 3.8 7.2-8" pathLength="1"/></svg></span><span class="pay-text">Payment sent</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Ask Fieldnote</h2>
+    <div class="box chat">
+      <div id="chat-log" tabindex="0" aria-label="Conversation">
+        <div class="msg assistant">Hi! Ask me anything about your notes.</div>
+      </div>
+      <div class="chat-form">
+        <input type="text" id="chat-input" class="text-input" placeholder="Type a question">
+        <button id="chat-send" class="btn">Send</button>
+        <button id="chat-stop" class="btn secondary" type="button" hidden>Stop</button>
+      </div>
+      <div id="chat-status" class="sr-only" role="status"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>From the notebook</h2>
+    <div id="carousel" tabindex="0" role="region" aria-label="From the notebook">
+      <div class="slide" style="background:#c9773f">Morning pages</div>
+      <div class="slide" style="background:#3d7a8c">Field sketches</div>
+      <div class="slide" style="background:#7a6aa8">Reading log</div>
+      <div class="slide" style="background:#2f6f5e">Packing lists</div>
+      <div class="slide" style="background:#8a5a5a">Recipes</div>
+    </div>
+    <div class="car-controls">
+      <button id="car-prev" class="btn secondary">Prev</button>
+      <div id="car-dots"><span class="active"></span><span></span><span></span><span></span><span></span></div>
+      <button id="car-next" class="btn secondary">Next</button>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Questions</h2>
+    <div class="faq">
+      <div class="faq-item">
+        <button class="faq-q" id="faq-q-0" aria-expanded="false" aria-controls="faq-a-0"><span>Does Fieldnote work offline?</span><span class="faq-chevron" aria-hidden="true">&#9662;</span></button>
+        <div class="faq-a" id="faq-a-0" role="region" aria-labelledby="faq-q-0"><div class="faq-a-inner"><div class="faq-a-text">Yes. Everything you write is stored on the device first and synced when a connection comes back. You can keep writing on a plane or a trail without thinking about it.</div></div></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" id="faq-q-1" aria-expanded="false" aria-controls="faq-a-1"><span>Can I export my notes?</span><span class="faq-chevron" aria-hidden="true">&#9662;</span></button>
+        <div class="faq-a" id="faq-a-1" role="region" aria-labelledby="faq-q-1"><div class="faq-a-inner"><div class="faq-a-text">You can export any notebook as plain text or Markdown at any time, on every plan including the free one. Your notes are yours.</div></div></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" id="faq-q-2" aria-expanded="false" aria-controls="faq-a-2"><span>How does the team plan work?</span><span class="faq-chevron" aria-hidden="true">&#9662;</span></button>
+        <div class="faq-a" id="faq-a-2" role="region" aria-labelledby="faq-q-2"><div class="faq-a-inner"><div class="faq-a-text">Studio lets up to ten people share notebooks. Each person keeps their private notes private, and shared notebooks show who wrote what.</div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Work</h2>
+    <div class="filters">
+      <button id="filter-all" class="btn secondary active" aria-pressed="true">All</button>
+      <button id="filter-design" class="btn secondary" aria-pressed="false">Design</button>
+      <button id="filter-code" class="btn secondary" aria-pressed="false">Code</button>
+    </div>
+    <div id="work-grid">
+      <div class="work-tile" data-kind="design">Notebook covers<small>Design</small></div>
+      <div class="work-tile" data-kind="code">Sync engine<small>Code</small></div>
+      <div class="work-tile" data-kind="design">Icon set<small>Design</small></div>
+      <div class="work-tile" data-kind="code">Search index<small>Code</small></div>
+      <div class="work-tile" data-kind="code">Markdown export<small>Code</small></div>
+      <div class="work-tile" data-kind="design">Onboarding<small>Design</small></div>
+      <div class="work-tile" data-kind="design">Type system<small>Design</small></div>
+      <div class="work-tile" data-kind="code">Offline store<small>Code</small></div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <h2>Features</h2>
+    <div class="feature-grid">
+      <div class="feature-card"><div class="feature-icon"></div><h3>Quick capture</h3><p>Open the app and you are already typing. No folders to pick first.</p></div>
+      <div class="feature-card"><div class="feature-icon"></div><h3>Places</h3><p>Every note remembers where it was written, so trips assemble themselves.</p></div>
+      <div class="feature-card"><div class="feature-icon"></div><h3>Search</h3><p>Find a note by a word, a place, or roughly when you wrote it.</p></div>
+      <div class="feature-card"><div class="feature-icon"></div><h3>Offline first</h3><p>Write anywhere. Sync happens quietly when you are back in range.</p></div>
+      <div class="feature-card"><div class="feature-icon"></div><h3>Plain export</h3><p>Take everything with you as text or Markdown whenever you like.</p></div>
+      <div class="feature-card"><div class="feature-icon"></div><h3>Shared notebooks</h3><p>Plan a trip together and keep the rest of your notes to yourself.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="article">
+  <div class="wrap">
+    <h2>Why the best notes are the short ones</h2>
+    <div class="byline">From the Fieldnote journal &middot; 9 minute read</div>
+    <p class="body">Most people who keep notes for long enough arrive at the same uncomfortable discovery: the notes they took most carefully are the ones they never read again. The long meeting summaries, the colour-coded outlines, the pages copied nearly word for word from a book. They sit in the archive, complete and untouched.</p>
+    <p class="body">The notes that do get read again tend to be scrappy. A line written on a train. The name of a street and why it mattered. Three words about what a stranger said. They were written quickly, in the middle of something else, and they survive because they hold one idea and nothing more.</p>
+    <p class="body">There is a reason for this, and it has little to do with discipline. A long note is a record of what happened. A short note is a record of what you noticed. The first can be reconstructed from other sources. The second exists nowhere except in the few seconds you spent writing it down.</p>
+    <p class="body">Naturalists understood this long before software did. A field notebook is not a diary and not a report. It is a list of observations, each one dated and placed, each one small enough to be written standing up. The value comes later, when hundreds of small entries start to show a pattern no single entry contained.</p>
+    <p class="body">Writing short is harder than it sounds. The instinct, when something seems important, is to capture all of it. But the act of choosing one sentence forces a decision about what actually mattered, and that decision is most of the thinking. A note that took ten seconds to write may represent a minute of real judgment.</p>
+    <p class="body">It also changes how often you write. If a note is expected to be thorough, you wait for a good moment to write it, and good moments are rare. If a note can be a single line, any moment will do. People who write short notes simply end up with more of them, and quantity turns out to matter a great deal.</p>
+    <p class="body">Consider what happens on a trip. On the first day everything is new and you could write pages. By the fourth day you have stopped noticing the things that astonished you on arrival. A handful of short notes from that first afternoon will bring back more than any photograph, because they record what surprised you rather than what was in front of the lens.</p>
+    <p class="body">The same is true of work. The useful note from a long project is rarely the specification. It is the line that says why one option was abandoned, written on the day it was abandoned, by the person who was annoyed enough to remember the reason. Six months later that line saves a week.</p>
+    <p class="body">None of this means structure is worthless. Dates matter. Places matter. Being able to find a note again matters more than anything. But structure should be something the tool adds quietly after the fact, not a form you have to fill in before you are allowed to write the thought down.</p>
+    <p class="body">This is where most note-taking systems go wrong. They ask you to decide where a note belongs before you have written it. Which notebook, which tag, which project. Each question is small, but together they are enough friction that the thought evaporates while you are still choosing a folder.</p>
+    <p class="body">A better rule is to write first and sort never, or at least sort later. Let the note land in one place, stamped with when and where, and trust that search and time will do the organising. In practice you look for notes by remembering roughly when you wrote them far more often than by remembering how you filed them.</p>
+    <p class="body">Rereading is the other half of the habit, and it is the half most people skip. A short note takes two seconds to reread, which means you can go through a month of them over a coffee. That review is where connections appear: the same worry showing up three weeks running, the idea you had twice without realising.</p>
+    <p class="body">Long notes resist this kind of review. Nobody rereads forty pages of meeting minutes on a Sunday morning. The archive grows, the cost of looking back grows with it, and eventually the notebook becomes a place where things are put rather than a place where things are found.</p>
+    <p class="body">So the advice is simple, if not easy. Write less per note and more notes. Write them when the thing happens, not when you have time. Let each one hold a single observation. Then, every so often, read back through them slowly and see what you have been paying attention to without knowing it.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">&copy; 2026 Fieldnote. Made for people who write things down.</div>
+</footer>
+
+<div id="toast-region" aria-live="polite"></div>
+
+<script>
+  function $(id) { return document.getElementById(id); }
+
+  // Motion helpers: curves come from the CSS tokens, never hard-coded here.
+  var rootStyle = getComputedStyle(document.documentElement);
+  var EASE_OUT = rootStyle.getPropertyValue('--ease-out').trim();
+  var EASE_IN_OUT = rootStyle.getPropertyValue('--ease-in-out').trim();
+  var EASE_IN = rootStyle.getPropertyValue('--ease-in').trim();
+  var motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var hoverQuery = window.matchMedia('(hover: hover)');
+  function reducedMotion() { return motionQuery.matches; }
+  var canAnimate = typeof document.body.animate === 'function';
+
+  // Menu (the three strokes of the one icon morph into a cross in CSS)
+  var menuOpen = false;
+  $('menu-btn').addEventListener('click', function () {
+    menuOpen = !menuOpen;
+    $('menu-panel').className = menuOpen ? 'open' : '';
+    $('menu-btn').setAttribute('aria-expanded', menuOpen ? 'true' : 'false');
+    $('menu-btn').setAttribute('aria-label', menuOpen ? 'Close menu' : 'Menu');
+  });
+
+  // Save badge
+  var saveTimer = null;
+  $('save-btn').addEventListener('click', function () {
+    $('save-badge').classList.add('show');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () { $('save-badge').classList.remove('show'); }, 2500);
+  });
+
+  // 3D tilt on the member card (pointer devices only)
+  (function () {
+    var card = $('member-card');
+    var wrap = card.parentNode;
+    wrap.addEventListener('pointermove', function (e) {
+      if (!hoverQuery.matches || reducedMotion() || e.pointerType === 'touch') return;
+      var r = wrap.getBoundingClientRect();
+      var px = Math.max(-0.5, Math.min(0.5, (e.clientX - r.left) / r.width - 0.5));
+      var py = Math.max(-0.5, Math.min(0.5, (e.clientY - r.top) / r.height - 0.5));
+      card.classList.add('tilting');
+      card.style.transform = 'rotateX(' + (-py * 20).toFixed(2) + 'deg) rotateY(' + (px * 20).toFixed(2) + 'deg)';
+    });
+    wrap.addEventListener('pointerleave', function () {
+      card.classList.remove('tilting');
+      card.style.transform = '';
+    });
+  })();
+
+  // Toasts: newest in front, older ones step back; hover or focus expands and pauses
+  var toastCount = 0;
+  var toasts = [];
+  var toastRegion = $('toast-region');
+  var toastHover = false;
+  var toastsPaused = false;
+  var TOAST_LIFE = 4000;
+
+  function toastsExpanded() {
+    return toasts.length > 0 && (toastHover || toastRegion.contains(document.activeElement));
+  }
+  function layoutToasts() {
+    var expanded = toastsExpanded();
+    var offset = 0;
+    toasts.forEach(function (t, i) {
+      var y, s;
+      if (expanded) { y = -offset; s = 1; offset += t.el.offsetHeight + 10; }
+      else { y = -12 * i; s = 1 - 0.05 * i; }
+      t.el.style.zIndex = String(10 - i);
+      t.el.style.transform = 'translateY(' + y + 'px) scale(' + s + ')';
+    });
+  }
+  function startToastTimer(t) {
+    clearTimeout(t.timer);
+    t.started = Date.now();
+    t.timer = setTimeout(function () { dismissToast(t); }, t.remaining);
+  }
+  function syncToasts() {
+    if (!toasts.length) toastHover = false;
+    var expanded = toastsExpanded();
+    if (expanded && !toastsPaused) {
+      toastsPaused = true;
+      toasts.forEach(function (t) {
+        clearTimeout(t.timer);
+        if (t.started) t.remaining = Math.max(1000, t.remaining - (Date.now() - t.started));
+      });
+    } else if (!expanded && toastsPaused) {
+      toastsPaused = false;
+      toasts.forEach(startToastTimer);
+    }
+    layoutToasts();
+  }
+  function dismissToast(t) {
+    if (t.gone) return;
+    t.gone = true;
+    clearTimeout(t.timer);
+    toasts.splice(toasts.indexOf(t), 1);
+    t.el.classList.remove('entering');
+    t.el.classList.add('leaving');
+    t.el.style.opacity = '0';
+    t.el.style.transform += ' translateY(8px)';
+    setTimeout(function () { t.el.remove(); }, 160);
+    syncToasts();
+  }
+  $('toast-btn').addEventListener('click', function () {
+    toastCount++;
+    var el = document.createElement('div');
+    el.className = 'toast entering';
+    el.tabIndex = 0;
+    el.textContent = 'Notification ' + toastCount + ': we will let you know.';
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(calc(100% + 32px))';
+    toastRegion.appendChild(el);
+    el.getBoundingClientRect(); // commit the start position before moving
+    var t = { el: el, remaining: TOAST_LIFE, timer: null, started: 0, gone: false };
+    toasts.unshift(t);
+    while (toasts.length > 3) dismissToast(toasts[toasts.length - 1]);
+    el.style.opacity = '1';
+    if (!toastsPaused) startToastTimer(t);
+    syncToasts();
+    setTimeout(function () { el.classList.remove('entering'); }, 300);
+  });
+  toastRegion.addEventListener('mouseenter', function () { toastHover = true; syncToasts(); });
+  toastRegion.addEventListener('mouseleave', function () { toastHover = false; syncToasts(); });
+  toastRegion.addEventListener('focusin', syncToasts);
+  toastRegion.addEventListener('focusout', function () { setTimeout(syncToasts, 0); });
+
+  // Inbox: skeleton (only if loading passes 200ms), then cross-fade to the rows
+  var inboxData = [
+    { from: 'Mara Lindqvist', text: 'Shared the Lisbon notebook with you' },
+    { from: 'Fieldnote', text: 'Your weekly review is ready' },
+    { from: 'Tomas Reyes', text: 'Commented on "Packing list"' },
+    { from: 'Aiko Tanaka', text: 'Invited you to Hokkaido by rail' }
+  ];
+  var inboxTimer = null;
+  var inboxSkeletonTimer = null;
+  function loadInbox() {
+    clearTimeout(inboxTimer);
+    clearTimeout(inboxSkeletonTimer);
+    $('inbox-list').setAttribute('aria-busy', 'true');
+    inboxSkeletonTimer = setTimeout(function () {
+      $('inbox-list').classList.remove('is-ready');
+      $('inbox-list').innerHTML = '';
+      $('inbox-loading').classList.add('is-visible');
+    }, 200);
+    inboxTimer = setTimeout(function () {
+      clearTimeout(inboxSkeletonTimer);
+      var html = '';
+      for (var i = 0; i < inboxData.length; i++) {
+        html += '<div class="inbox-row"><div class="inbox-avatar"></div><div><strong>' +
+          inboxData[i].from + '</strong><span>' + inboxData[i].text + '</span></div></div>';
+      }
+      $('inbox-list').innerHTML = html;
+      $('inbox-loading').classList.remove('is-visible');
+      $('inbox-list').classList.add('is-ready');
+      $('inbox-list').removeAttribute('aria-busy');
+    }, 1200);
+  }
+  $('inbox-reload').addEventListener('click', loadInbox);
+  loadInbox();
+
+  // Trips: the thumbnail travels to the hero and back (View Transitions API)
+  var trips = [
+    { title: 'Lisbon in March', color: '#c9773f', desc: 'Fourteen notes from a week of hills, tiles and very strong coffee.' },
+    { title: 'Hokkaido by rail', color: '#3d7a8c', desc: 'Thirty-one notes written between stations, mostly about snow and soup.' },
+    { title: 'Patagonia trek', color: '#7a6aa8', desc: 'Twenty-two notes from nine days of wind, with a few about the quiet.' }
+  ];
+  var currentTrip = 0;
+  var tripSwapId = 0;
+  function sharedSwap(fromEl, toEl, update) {
+    if (typeof document.startViewTransition !== 'function' || reducedMotion()) { update(); return; }
+    var id = ++tripSwapId;
+    fromEl.style.viewTransitionName = 'trip-media';
+    var vt = document.startViewTransition(function () {
+      fromEl.style.viewTransitionName = '';
+      update();
+      toEl.style.viewTransitionName = 'trip-media';
+    });
+    var clear = function () { if (id === tripSwapId) toEl.style.viewTransitionName = ''; };
+    vt.finished.then(clear, clear);
+  }
+  function openTrip(i) {
+    currentTrip = i;
+    sharedSwap($('trip-' + i).querySelector('.trip-thumb'), $('trip-hero'), function () {
+      $('trip-hero').style.background = trips[i].color;
+      $('trip-title').textContent = trips[i].title;
+      $('trip-desc').textContent = trips[i].desc;
+      $('trip-list').style.display = 'none';
+      $('trip-detail').style.display = 'block';
+      $('trip-back').focus({ preventScroll: true });
+    });
+  }
+  [0, 1, 2].forEach(function (i) {
+    $('trip-' + i).addEventListener('click', function () { openTrip(i); });
+  });
+  $('trip-back').addEventListener('click', function () {
+    sharedSwap($('trip-hero'), $('trip-' + currentTrip).querySelector('.trip-thumb'), function () {
+      $('trip-detail').style.display = 'none';
+      $('trip-list').style.display = 'grid';
+      $('trip-' + currentTrip).focus({ preventScroll: true });
+    });
+  });
+
+  // Pricing
+  var priceCards = document.querySelectorAll('.price-card');
+  function selectPrice(card) {
+    priceCards.forEach(function (c) {
+      c.classList.toggle('selected', c === card);
+      c.setAttribute('aria-pressed', c === card ? 'true' : 'false');
+    });
+  }
+  priceCards.forEach(function (card) {
+    card.setAttribute('role', 'button');
+    card.setAttribute('aria-pressed', card.classList.contains('selected') ? 'true' : 'false');
+    card.addEventListener('click', function () { selectPrice(card); });
+    card.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectPrice(card); }
+    });
+  });
+
+  // Wizard: forward comes in from the right, back from the left
+  var step = 0;
+  var wizAnims = [];
+  function showStep(prev) {
+    var active = document.activeElement;
+    wizAnims.forEach(function (a) { a.cancel(); });
+    wizAnims = [];
+    for (var i = 0; i < 3; i++) {
+      $('step-' + i).classList.toggle('active', i === step);
+      $('step-' + i).classList.remove('leaving');
+    }
+    if (typeof prev === 'number' && prev !== step && canAnimate) {
+      var dir = step > prev ? 1 : -1;
+      var oldEl = $('step-' + prev);
+      var newEl = $('step-' + step);
+      oldEl.classList.add('leaving');
+      var outFrames, inFrames, timing;
+      if (reducedMotion()) {
+        outFrames = [{ opacity: 1 }, { opacity: 0 }];
+        inFrames = [{ opacity: 0 }, { opacity: 1 }];
+        timing = { duration: 150, easing: EASE_OUT };
+      } else {
+        outFrames = [{ opacity: 1, transform: 'translateX(0)' }, { opacity: 0, transform: 'translateX(' + (-25 * dir) + '%)' }];
+        inFrames = [{ opacity: 0, transform: 'translateX(' + (25 * dir) + '%)' }, { opacity: 1, transform: 'translateX(0)' }];
+        timing = { duration: 280, easing: EASE_IN_OUT };
+      }
+      var outAnim = oldEl.animate(outFrames, timing);
+      var inAnim = newEl.animate(inFrames, timing);
+      outAnim.onfinish = function () { oldEl.classList.remove('leaving'); };
+      wizAnims = [outAnim, inAnim];
+    }
+    $('wizard-count').textContent = 'Step ' + (step + 1) + ' of 3';
+    $('wiz-back').disabled = step === 0;
+    $('wiz-next').disabled = step === 2;
+    if (active === $('wiz-next') && active.disabled) $('wiz-back').focus();
+    if (active === $('wiz-back') && active.disabled) $('wiz-next').focus();
+  }
+  $('wiz-next').addEventListener('click', function () { if (step < 2) { step++; showStep(step - 1); } });
+  $('wiz-back').addEventListener('click', function () { if (step > 0) { step--; showStep(step + 1); } });
+  showStep();
+
+  // Login: a rejected password shakes the field, on submit only
+  var loginPass = $('login-pass');
+  var loginError = $('login-error');
+  function clearLoginError() {
+    loginError.style.display = 'none';
+    loginPass.classList.remove('field-error');
+    loginPass.removeAttribute('aria-invalid');
+    loginPass.removeAttribute('aria-describedby');
+  }
+  $('login-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var ok = loginPass.value === 'fieldnote';
+    $('login-ok').style.display = ok ? 'block' : 'none';
+    if (ok) { clearLoginError(); return; }
+    loginError.textContent = loginPass.value
+      ? 'That password does not match this account. Check for typos or caps lock, then try again.'
+      : 'Enter your password, then press Log in.';
+    loginError.style.display = 'block';
+    loginPass.classList.add('field-error');
+    loginPass.setAttribute('aria-invalid', 'true');
+    loginPass.setAttribute('aria-describedby', 'login-error');
+    loginPass.focus();
+    loginPass.select();
+    if (canAnimate && !reducedMotion()) {
+      loginPass.animate([
+        { transform: 'translateX(0)', easing: EASE_OUT },
+        { transform: 'translateX(-8px)', easing: EASE_IN_OUT },
+        { transform: 'translateX(7px)', easing: EASE_IN_OUT },
+        { transform: 'translateX(-6px)', easing: EASE_IN_OUT },
+        { transform: 'translateX(4px)', easing: EASE_IN_OUT },
+        { transform: 'translateX(0)' }
+      ], { duration: 350 });
+    }
+  });
+  loginPass.addEventListener('input', function () {
+    if (loginPass.classList.contains('field-error')) clearLoginError();
+  });
+
+  // Pay: the circle and tick are drawn in CSS once .show is set
+  $('pay-btn').addEventListener('click', function () {
+    $('pay-btn').disabled = true;
+    setTimeout(function () {
+      var done = $('pay-done');
+      done.classList.remove('show');
+      done.style.display = 'block';
+      void done.offsetWidth; // restart the drawing if it has played before
+      done.classList.add('show');
+      $('pay-btn').disabled = false;
+    }, 900);
+  });
+
+  // Chat: typing dots for the whole wait, then the reply streams in word by word
+  var replies = [
+    'You wrote fourteen notes in Lisbon, mostly in the mornings. The most common words were tiles, hills and coffee. Would you like me to gather them into a single summary page?',
+    'Your last note about packing was written on the train to Sapporo. It lists gloves, a spare battery and instant soup. I can pin it to the top of the notebook if useful.',
+    'I found three notes that mention that. Two are from the Patagonia trek and one is from last week. The earliest one has the most detail, so start there.'
+  ];
+  var replyIndex = 0;
+  var chatLog = $('chat-log');
+  var chatStatus = $('chat-status');
+  var chatStop = $('chat-stop');
+  var chatJobs = [];
+  function chatPinned() { return chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight < 8; }
+  function chatToEnd() { chatLog.scrollTop = chatLog.scrollHeight; }
+  function addMsg(kind, text) {
+    var el = document.createElement('div');
+    el.className = 'msg ' + kind;
+    el.textContent = text;
+    chatLog.appendChild(el);
+    chatToEnd();
+    return el;
+  }
+  function addTyping() {
+    var el = document.createElement('div');
+    el.className = 'msg assistant typing';
+    el.innerHTML = '<span class="typing-dot" aria-hidden="true"></span><span class="typing-dot" aria-hidden="true"></span><span class="typing-dot" aria-hidden="true"></span>';
+    chatLog.appendChild(el);
+    chatToEnd();
+    chatStatus.textContent = 'Assistant is typing';
+    return el;
+  }
+  function syncChatStop() {
+    var busy = chatJobs.length > 0;
+    if (!busy && document.activeElement === chatStop) $('chat-input').focus();
+    chatStop.hidden = !busy;
+  }
+  function endJob(job) {
+    var i = chatJobs.indexOf(job);
+    if (i > -1) chatJobs.splice(i, 1);
+    syncChatStop();
+  }
+  function streamReply(job, text) {
+    var words = text.split(' ');
+    var total = Math.min(1000, words.length * 40); // never more than a second
+    var node = document.createTextNode('');
+    var pinnedAtStart = chatPinned();
+    job.streaming = true;
+    job.el.classList.remove('typing');
+    job.el.textContent = '';
+    job.el.appendChild(node);
+    if (pinnedAtStart) chatToEnd();
+    var start = performance.now();
+    var shown = 0;
+    function tick() {
+      var n = Math.ceil((performance.now() - start) / total * words.length);
+      n = Math.max(1, Math.min(words.length, n));
+      if (n > shown) {
+        var pinned = chatPinned();
+        node.data = words.slice(0, n).join(' ');
+        shown = n;
+        if (pinned) chatToEnd();
+      }
+      if (shown < words.length) {
+        job.timer = setTimeout(tick, 30);
+      } else {
+        chatStatus.textContent = text;
+        endJob(job);
+      }
+    }
+    tick();
+  }
+  function sendChat() {
+    var text = $('chat-input').value.trim();
+    if (!text) return;
+    addMsg('user', text);
+    $('chat-input').value = '';
+    var reply = replies[replyIndex % replies.length];
+    replyIndex++;
+    var job = { el: addTyping(), timer: null, streaming: false };
+    chatJobs.push(job);
+    syncChatStop();
+    job.timer = setTimeout(function () { streamReply(job, reply); }, 1500);
+  }
+  chatStop.addEventListener('click', function () {
+    chatJobs.forEach(function (job) {
+      clearTimeout(job.timer);
+      if (!job.streaming) job.el.remove();
+    });
+    chatJobs = [];
+    chatStatus.textContent = 'Stopped.';
+    syncChatStop();
+  });
+  $('chat-send').addEventListener('click', sendChat);
+  $('chat-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') sendChat(); });
+
+  // Carousel: CSS does the snapping; buttons move one item, dots follow the scroll
+  var carousel = $('carousel');
+  var slides = carousel.querySelectorAll('.slide');
+  var carDots = $('car-dots').children;
+  function slideStep() { return slides[1].offsetLeft - slides[0].offsetLeft; }
+  function carIndex() {
+    var max = carousel.scrollWidth - carousel.clientWidth;
+    if (max > 0 && carousel.scrollLeft >= max - 2) return slides.length - 1;
+    return Math.max(0, Math.min(slides.length - 1, Math.round(carousel.scrollLeft / slideStep())));
+  }
+  function carGo(i) {
+    i = Math.max(0, Math.min(slides.length - 1, i));
+    carousel.scrollTo({ left: i * slideStep() });
+  }
+  function syncDots() {
+    var idx = carIndex();
+    for (var i = 0; i < carDots.length; i++) carDots[i].classList.toggle('active', i === idx);
+  }
+  carousel.addEventListener('scroll', syncDots, { passive: true });
+  $('car-next').addEventListener('click', function () { carGo(carIndex() + 1); });
+  $('car-prev').addEventListener('click', function () { carGo(carIndex() - 1); });
+
+  // FAQ: the height animates in CSS (grid rows 0fr to 1fr)
+  [0, 1, 2].forEach(function (i) {
+    $('faq-q-' + i).addEventListener('click', function () {
+      var panel = $('faq-a-' + i);
+      var open = $('faq-q-' + i).getAttribute('aria-expanded') === 'true';
+      panel.classList.toggle('open', !open);
+      $('faq-q-' + i).setAttribute('aria-expanded', open ? 'false' : 'true');
+    });
+  });
+
+  // Work filter: FLIP. Record, change, then glide from the old place to the new one.
+  var workBelowAnims = [];
+  function settleLeavingTile(tile) {
+    tile._leaving = false;
+    tile.style.display = 'none';
+    tile.style.position = '';
+    tile.style.left = '';
+    tile.style.top = '';
+    tile.style.width = '';
+    tile.style.height = '';
+  }
+  function filterWork(kind) {
+    var grid = $('work-grid');
+    var tiles = Array.prototype.slice.call(document.querySelectorAll('.work-tile'));
+    var animate = canAnimate && !reducedMotion();
+
+    // Settle anything still in flight from the previous filter.
+    tiles.forEach(function (tile) {
+      if (tile.getAnimations) tile.getAnimations().forEach(function (a) { a.cancel(); });
+      if (tile._leaving) settleLeavingTile(tile);
+    });
+    workBelowAnims.forEach(function (a) { a.cancel(); });
+    workBelowAnims = [];
+
+    // First: where everything is now.
+    var first = new Map();
+    tiles.forEach(function (tile) {
+      if (tile.style.display !== 'none') first.set(tile, tile.getBoundingClientRect());
+    });
+    var gridRect = grid.getBoundingClientRect();
+    var below = [];
+    var next = grid.closest('section').nextElementSibling;
+    while (next && (next.tagName === 'SECTION' || next.tagName === 'FOOTER')) {
+      below.push(next);
+      next = next.nextElementSibling;
+    }
+    var belowTop = below.length ? below[0].getBoundingClientRect().top : 0;
+
+    // The change.
+    var staying = [], entering = [], leaving = [];
+    tiles.forEach(function (tile) {
+      var show = kind === 'all' || tile.getAttribute('data-kind') === kind;
+      var was = first.has(tile);
+      if (show) {
+        tile.style.display = 'flex';
+        (was ? staying : entering).push(tile);
+      } else if (was && animate) {
+        leaving.push(tile);
+      } else {
+        tile.style.display = 'none';
+      }
+    });
+    leaving.forEach(function (tile) {
+      var r = first.get(tile);
+      tile._leaving = true;
+      tile.style.position = 'absolute';
+      tile.style.left = (r.left - gridRect.left) + 'px';
+      tile.style.top = (r.top - gridRect.top) + 'px';
+      tile.style.width = r.width + 'px';
+      tile.style.height = r.height + 'px';
+    });
+    ['all', 'design', 'code'].forEach(function (k) {
+      $('filter-' + k).classList.toggle('active', k === kind);
+      $('filter-' + k).setAttribute('aria-pressed', k === kind ? 'true' : 'false');
+    });
+    if (!animate) return;
+
+    // Last + invert + play.
+    staying.forEach(function (tile) {
+      var a = first.get(tile);
+      var b = tile.getBoundingClientRect();
+      var dx = a.left - b.left;
+      var dy = a.top - b.top;
+      if (dx || dy) {
+        tile.animate([
+          { transform: 'translate(' + dx + 'px, ' + dy + 'px)' },
+          { transform: 'translate(0, 0)' }
+        ], { duration: 280, easing: EASE_IN_OUT });
+      }
+    });
+    entering.forEach(function (tile) {
+      tile.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: EASE_OUT });
+    });
+    leaving.forEach(function (tile) {
+      var anim = tile.animate([
+        { opacity: 1, transform: 'scale(1)' },
+        { opacity: 0, transform: 'scale(0.9)' }
+      ], { duration: 150, easing: EASE_IN, fill: 'forwards' });
+      anim.onfinish = function () { settleLeavingTile(tile); anim.cancel(); };
+    });
+    if (below.length) {
+      var shift = belowTop - below[0].getBoundingClientRect().top;
+      if (shift) {
+        below.forEach(function (el) {
+          workBelowAnims.push(el.animate([
+            { transform: 'translateY(' + shift + 'px)' },
+            { transform: 'translateY(0)' }
+          ], { duration: 280, easing: EASE_IN_OUT }));
+        });
+      }
+    }
+  }
+  $('filter-all').addEventListener('click', function () { filterWork('all'); });
+  $('filter-design').addEventListener('click', function () { filterWork('design'); });
+  $('filter-code').addEventListener('click', function () { filterWork('code'); });
+
+  // Scroll progress through the article (not the whole page)
+  (function () {
+    var article = $('article');
+    var bar = $('read-progress-bar');
+    var header = document.querySelector('header');
+    function update() {
+      var r = article.getBoundingClientRect();
+      var top = header.offsetHeight;
+      var span = r.height - (window.innerHeight - top);
+      var p = span > 0 ? (top - r.top) / span : (r.top < top ? 1 : 0);
+      p = Math.max(0, Math.min(1, p));
+      bar.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+    }
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+  })();
+
+  // Scroll reveals: hidden only now that the script has run, shown once, never replayed
+  (function () {
+    if (!('IntersectionObserver' in window) || !canAnimate) return;
+    var targets = document.querySelectorAll(
+      'section > .wrap > h2, .inbox-head, #inbox .box, .trip-card, .price-card, #wizard, ' +
+      '.two-col > .box, .chat, #carousel, .car-controls, .faq-item, .filters, .work-tile, ' +
+      '.feature-card, #article .byline'
+    );
+    var io = new IntersectionObserver(function (entries) {
+      var shown = entries.filter(function (e) { return e.isIntersecting; });
+      shown.sort(function (a, b) { return a.boundingClientRect.left - b.boundingClientRect.left; });
+      var rows = {};
+      shown.forEach(function (entry) {
+        var el = entry.target;
+        var row = Math.round(entry.boundingClientRect.top);
+        var i = rows[row] || 0;
+        rows[row] = i + 1;
+        io.unobserve(el);
+        el.classList.remove('reveal-pending');
+        if (reducedMotion()) {
+          el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: EASE_OUT });
+        } else {
+          el.animate([
+            { opacity: 0, transform: 'translateY(20px)' },
+            { opacity: 1, transform: 'translateY(0)' }
+          ], { duration: 350, delay: i * 50, easing: EASE_OUT, fill: 'backwards' });
+        }
+      });
+    }, { rootMargin: '0px 0px -40px 0px' });
+    var viewport = window.innerHeight;
+    targets.forEach(function (el) {
+      if (el.getBoundingClientRect().top < viewport) return; // already on screen at load
+      el.classList.add('reveal-pending');
+      io.observe(el);
+    });
+  })();
+</script>
+</body>
+</html>

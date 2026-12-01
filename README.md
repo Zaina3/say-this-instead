@@ -78,6 +78,50 @@ The components come from two full pages you can open: [`examples/before.html`](e
 
 Stills only show what is visible in one frame. Open the two HTML files to feel the rest: press states, sliding tabs, exit animations, hold to confirm.
 
+## The motion prompt
+
+[`MOTION.md`](MOTION.md) is a second prompt, for how the app moves: 18 motion details, each with a spec. Use it the same way: paste it into your agent at the root of your project. It audits first, marks anything your app has no place for as not applicable, then adds what is missing.
+
+| # | Instead of | Say |
+|---|---|---|
+| 1 | "it flashes while loading" | Skeleton loading |
+| 2 | "the next page just appears" | Shared elements |
+| 3 | "the page feels static" | Scroll reveals |
+| 4 | "the icon just swaps" | Morphing icons |
+| 5 | "the FAQ jumps open" | Animated accordions |
+| 6 | "alerts cover each other" | Stacked toasts |
+| 7 | "nothing reacts to my mouse" | Hover lift |
+| 8 | "is anyone there?" | Typing indicators |
+| 9 | "the slider stops halfway" | Scroll snapping |
+| 10 | "back looks like forward" | Directional slides |
+| 11 | "the grid jumps around" | Layout animations |
+| 12 | "wrong password does nothing" | Error shake |
+| 13 | "success feels like nothing" | Drawn checkmarks |
+| 14 | "the answer dumps all at once" | Streaming text |
+| 15 | "cards feel flat" | 3D tilt |
+| 16 | "how far down am I?" | Scroll progress |
+| 17 | "it moves like a robot" | Ease-out curves |
+| 18 | "the motion makes me dizzy" | Reduced motion |
+
+### It was tested, not just written
+
+[`examples/motion-before.html`](examples/motion-before.html) is a small app with a place for all 18 and none of them done. A coding agent was given `MOTION.md` and that file, nothing else. Its result is [`examples/motion-after.html`](examples/motion-after.html) and its own audit and change list is [`examples/MOTION-REPORT.md`](examples/MOTION-REPORT.md).
+
+[`motion-test.mjs`](motion-test.mjs) then drives each page in headless Chrome and measures what actually moves: does the next FAQ row pass through in-between positions, does the password field swing both ways, does the reply grow in steps, does everything stop travelling with reduced motion switched on.
+
+| Page | Details passing |
+|---|---|
+| `motion-before.html` | 0 of 18 |
+| `motion-after.html` | 18 of 18 |
+
+The first draft of the prompt scored 17 of 18. Its streaming rule made the agent cut the typing indicator short. The prompt was revised for that and for the ambiguities the agent reported, then run again from scratch by a fresh agent to get the result above.
+
+```bash
+node motion-test.mjs examples/motion-after.html
+```
+
+It needs Google Chrome on macOS and Node 22 or newer. Open the two HTML files side by side to feel the difference; the test only proves the details are there.
+
 ## Use it
 
 1. Open your project in Claude Code, or any coding agent.
